@@ -7,6 +7,7 @@
  *  - links [[...]] para páginas que ainda não existem (aviso)
  *  - possíveis senhas/tokens escritos no texto (erro)
  *  - blocos visuais (```cena, ```anatomia, ```camadas) com YAML ou referências erradas (erro)
+ *  - desafios (content/desafios): nível, questões (```questao) e páginas citadas (erro)
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
@@ -14,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 // o mesmo leitor que o app usa (o Node roda o TypeScript direto)
 import { lerAnatomia, lerCamadas, lerCena } from '../src/lib/visuais.ts';
+import { blocosQuestao, lerQuestao, NIVEIS } from '../src/lib/desafios.ts';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pasta = join(raiz, 'content');
@@ -33,6 +35,20 @@ let totalVisuais = 0;
 
 const rel = (f) => relative(raiz, f).replaceAll('\\', '/');
 
+function procurarSegredos(nome, texto) {
+  texto.split(/\r?\n/).forEach((linha, i) => {
+    for (const s of linha.matchAll(SEGREDO)) {
+      const valor = s[3].replace(/^[*_]+|[*_.,;:)]+$/g, '');
+      if (valor.length < 4 || MARCADOR.test(valor)) continue;
+      if (s[2] === '=' || /[\d\W_]/.test(valor)) {
+        erros.push(`${nome}:${i + 1}: parece uma senha/token ("${s[1]}${s[2]}${valor.slice(0, 3)}…"). Use um marcador como <SENHA> e guarde o valor no cofre.`);
+      }
+    }
+  });
+}
+
+const arquivosDesafios = [];
+
 const arquivos = readdirSync(pasta, { recursive: true })
   .map(String)
   .filter((f) => f.endsWith('.md'))
@@ -40,6 +56,10 @@ const arquivos = readdirSync(pasta, { recursive: true })
 
 for (const arquivo of arquivos) {
   const nome = rel(arquivo);
+  if (nome.startsWith('content/desafios/')) {
+    arquivosDesafios.push(arquivo);
+    continue;
+  }
   const texto = readFileSync(arquivo, 'utf8');
   const local = nome.includes('/_local/');
   const m = FRONTMATTER.exec(texto);
@@ -71,15 +91,7 @@ for (const arquivo of arquivos) {
   if (paginas.has(id)) erros.push(`${nome}: id "${id}" repetido (também em ${paginas.get(id).nome})`);
 
   // possíveis segredos escritos no texto
-  texto.split(/\r?\n/).forEach((linha, i) => {
-    for (const s of linha.matchAll(SEGREDO)) {
-      const valor = s[3].replace(/^[*_]+|[*_.,;:)]+$/g, '');
-      if (valor.length < 4 || MARCADOR.test(valor)) continue;
-      if (s[2] === '=' || /[\d\W_]/.test(valor)) {
-        erros.push(`${nome}:${i + 1}: parece uma senha/token ("${s[1]}${s[2]}${valor.slice(0, 3)}…"). Use um marcador como <SENHA> e guarde o valor no cofre.`);
-      }
-    }
-  });
+  procurarSegredos(nome, texto);
 
   // blocos visuais
   let visuais = 0;
@@ -130,12 +142,81 @@ for (const [id, p] of paginas) {
   }
 }
 
+// ============ Desafios ============
+const NIVEIS_OK = new Set(NIVEIS.map((n) => n.n));
+const MIN_QUESTOES = 4;
+const idsDesafios = new Map();
+let totalQuestoes = 0;
+
+for (const arquivo of arquivosDesafios) {
+  const nome = rel(arquivo);
+  const texto = readFileSync(arquivo, 'utf8');
+  procurarSegredos(nome, texto);
+  const m = FRONTMATTER.exec(texto);
+  if (!m) {
+    erros.push(`${nome}: sem frontmatter (bloco entre --- no topo do arquivo)`);
+    continue;
+  }
+  let fm;
+  try {
+    fm = parse(m[1]) ?? {};
+  } catch (e) {
+    erros.push(`${nome}: frontmatter com YAML inválido: ${e.message.split('\n')[0]}`);
+    continue;
+  }
+  const esperado = basename(arquivo, '.md');
+  const id = String(fm.id ?? '');
+  if (!id) erros.push(`${nome}: falta "id"`);
+  else if (id !== esperado) erros.push(`${nome}: id "${id}" diferente do nome do arquivo "${esperado}"`);
+  if (id === 'treino') erros.push(`${nome}: o id "treino" é reservado para o treino rápido`);
+  if (paginas.has(id)) erros.push(`${nome}: id "${id}" já é usado pela página ${paginas.get(id).nome}`);
+  if (idsDesafios.has(id)) erros.push(`${nome}: id "${id}" repetido (também em ${idsDesafios.get(id)})`);
+  idsDesafios.set(id, nome);
+  if (fm.tipo !== 'desafio') erros.push(`${nome}: use tipo: desafio`);
+  if (!fm.titulo) erros.push(`${nome}: falta "titulo"`);
+  if (!NIVEIS_OK.has(fm.nivel)) erros.push(`${nome}: nivel "${fm.nivel}" inválido (use um número de 1 a ${NIVEIS.length})`);
+  if (!categorias.has(fm.categoria)) erros.push(`${nome}: categoria "${fm.categoria}" não existe em content/categorias.json`);
+  if (!fm.resumo) avisos.push(`${nome}: sem "resumo" (aparece no cartão do desafio)`);
+  if (fm.relacionados !== undefined && !Array.isArray(fm.relacionados)) erros.push(`${nome}: "relacionados" precisa ser uma lista`);
+
+  const citar = (alvo, onde, obrigatorio) => {
+    const p = paginas.get(alvo);
+    if (!p) (obrigatorio ? erros : avisos).push(`${onde}: "${alvo}" não existe`);
+    else if (p.local) avisos.push(`${onde}: "${alvo}" é local (não vai para o GitHub)`);
+  };
+  for (const alvo of Array.isArray(fm.relacionados) ? fm.relacionados : []) citar(String(alvo), `${nome}: "relacionados"`, true);
+
+  const linhaCorpo = texto.slice(0, texto.length - m[2].length).split('\n').length - 1;
+  const blocos = blocosQuestao(m[2]);
+  if (blocos.length < MIN_QUESTOES) erros.push(`${nome}: tem ${blocos.length} questão(ões); um desafio precisa de pelo menos ${MIN_QUESTOES}`);
+  for (const b of blocos) {
+    const inicio = linhaCorpo + b.linha;
+    let q;
+    try {
+      q = lerQuestao(b.src);
+    } catch (e) {
+      const noYaml = /at line (\d+)/.exec(e.message);
+      const linha = noYaml ? inicio + Number(noYaml[1]) - 1 : inicio - 1;
+      erros.push(`${nome}:${linha}: questão: ${e.message.split('\n')[0]}`);
+      continue;
+    }
+    totalQuestoes++;
+    if (!q.revisar.length) avisos.push(`${nome}:${inicio - 1}: questão sem "revisar" (quem errar não sabe o que estudar)`);
+    for (const alvo of q.revisar) citar(alvo, `${nome}:${inicio - 1}: "revisar"`, true);
+    const textos = [q.pergunta, q.explicacao, q.certa, ...(q.erradas ?? []), ...(q.certas ?? []), ...(q.itens ?? []), ...(q.pares ?? []).flat()];
+    for (const t of textos.filter(Boolean)) {
+      for (const w of String(t).matchAll(WIKILINK)) citar(w[1].trim(), `${nome}:${inicio - 1}: link [[${w[1].trim()}]]`, false);
+    }
+  }
+}
+
 for (const a of avisos) console.warn(`AVISO  ${a}`);
 for (const e of erros) console.error(`ERRO   ${e}`);
 
 const locais = [...paginas.values()].filter((p) => p.local).length;
 console.log(
-  `\n${paginas.size} páginas (${locais} locais), ${ligacoes} ligações, ${totalVisuais} exemplos visuais, ${erros.length} erro(s), ${avisos.length} aviso(s).`,
+  `\n${paginas.size} páginas (${locais} locais), ${ligacoes} ligações, ${totalVisuais} exemplos visuais, ` +
+    `${idsDesafios.size} desafios (${totalQuestoes} questões), ${erros.length} erro(s), ${avisos.length} aviso(s).`,
 );
 if (erros.length) {
   console.error('Corrija os erros acima antes de fazer commit.');

@@ -6,6 +6,7 @@ const LINKS: { href: string; rota: string; rotulo: string; icone: NomeIcone }[] 
   { href: '#/m', rota: 'm', rotulo: 'Módulos', icone: 'camadas' },
   { href: '#/glossario', rota: 'glossario', rotulo: 'Glossário', icone: 'livro' },
   { href: '#/grafo', rota: 'grafo', rotulo: 'Mapa', icone: 'grafo' },
+  { href: '#/d', rota: 'd', rotulo: 'Desafios', icone: 'trofeu' },
 ];
 
 function temaAtual(escolhido: 'light' | 'dark' | null): 'light' | 'dark' {

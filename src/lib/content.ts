@@ -1,13 +1,20 @@
 import { parse as parseYaml } from 'yaml';
 import categoriasJson from '../../content/categorias.json';
 import type { Aresta, Categoria, Entrada, Tipo } from './types';
+import { blocosQuestao, introducao, lerQuestao, type Desafio, type Questao } from './desafios';
 
 /*
  * A "base de dados" do Atlas são os arquivos Markdown em /content.
  * O Vite empacota todos eles no build, então não existe servidor nem banco externo:
  * cada atualização é um commit, com histórico completo no Git.
  */
-const brutos = import.meta.glob('/content/**/*.md', {
+const brutos = import.meta.glob(['/content/**/*.md', '!/content/desafios/**'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+
+const brutosDesafios = import.meta.glob('/content/desafios/*.md', {
   query: '?raw',
   import: 'default',
   eager: true,
@@ -128,3 +135,55 @@ export const ROTULO_TIPO: Record<Tipo, string> = {
   modulo: 'Módulo',
   cliente: 'Cliente',
 };
+
+/* ============ Desafios ============ */
+
+function lerDesafio(caminho: string, texto: string): Desafio | null {
+  const m = FRONTMATTER.exec(texto);
+  if (!m) return null;
+  let fm: Record<string, unknown>;
+  try {
+    fm = (parseYaml(m[1]) ?? {}) as Record<string, unknown>;
+  } catch (err) {
+    console.warn(`[atlas] ${caminho}: frontmatter inválido`, err);
+    return null;
+  }
+  const questoes: Questao[] = [];
+  for (const b of blocosQuestao(m[2])) {
+    try {
+      questoes.push(lerQuestao(b.src));
+    } catch (err) {
+      console.warn(`[atlas] ${caminho}: questão inválida perto da linha ${b.linha} do corpo`, err);
+    }
+  }
+  const nomeArquivo = caminho.split('/').pop()!.replace(/\.md$/, '');
+  return {
+    id: String(fm.id ?? nomeArquivo),
+    titulo: String(fm.titulo ?? nomeArquivo),
+    nivel: typeof fm.nivel === 'number' ? fm.nivel : 1,
+    ordem: typeof fm.ordem === 'number' ? fm.ordem : 999,
+    categoria: String(fm.categoria ?? 'redes'),
+    resumo: String(fm.resumo ?? ''),
+    relacionados: lista(fm.relacionados),
+    intro: introducao(m[2]),
+    questoes,
+    caminho: caminho.replace(/^\//, ''),
+  };
+}
+
+export const desafios: Desafio[] = Object.entries(brutosDesafios)
+  .map(([caminho, texto]) => lerDesafio(caminho, texto))
+  .filter((d): d is Desafio => d !== null && d.questoes.length > 0)
+  .sort((a, b) => a.nivel - b.nivel || a.ordem - b.ordem || a.titulo.localeCompare(b.titulo, 'pt-BR'));
+
+export const desafioPorId = new Map(desafios.map((d) => [d.id, d]));
+
+/** Desafios que cobram cada página (pelo "relacionados" ou pelo "revisar" das questões). */
+export const desafiosDe = new Map<string, Desafio[]>();
+for (const d of desafios) {
+  const alvos = new Set([...d.relacionados, ...d.questoes.flatMap((q) => q.revisar)]);
+  for (const id of alvos) {
+    if (!desafiosDe.has(id)) desafiosDe.set(id, []);
+    desafiosDe.get(id)!.push(d);
+  }
+}

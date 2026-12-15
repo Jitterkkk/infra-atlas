@@ -4,6 +4,8 @@ import type { Entrada } from '../lib/types';
 import { Icone } from '../components/Icone';
 import { ItemEntrada } from '../components/Selos';
 import { CartaoModulo } from './Modulos';
+import { PainelNivel } from './Desafios';
+import { desafios } from '../lib/content';
 
 export function Inicio({ abrirBusca }: { abrirBusca: () => void }) {
   const favs = useStore(favoritos);
@@ -34,6 +36,7 @@ export function Inicio({ abrirBusca }: { abrirBusca: () => void }) {
           <div><dt>Procedimentos</dt><dd>{procedimentos.length}</dd></div>
           <div><dt>Módulos</dt><dd>{modulos.length}</dd></div>
           <div><dt>Ligações</dt><dd>{arestas.length}</dd></div>
+          {desafios.length > 0 && <div><dt>Desafios</dt><dd>{desafios.length}</dd></div>}
           {clientes.length > 0 && <div><dt>Clientes</dt><dd>{clientes.length}</dd></div>}
         </dl>
       </section>
@@ -49,6 +52,16 @@ export function Inicio({ abrirBusca }: { abrirBusca: () => void }) {
           ))}
         </div>
       </section>
+
+      {desafios.length > 0 && (
+        <section>
+          <div className="cabecalho-secao">
+            <h2>Desafios</h2>
+            <a href="#/d" className="link-mais">Ver todos <Icone nome="direita" tamanho={14} /></a>
+          </div>
+          <PainelNivel compacto />
+        </section>
+      )}
 
       <div className="duas-colunas">
         <section className="painel">

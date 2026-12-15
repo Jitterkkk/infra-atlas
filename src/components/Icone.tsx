@@ -64,6 +64,16 @@ const CAMINHOS: Record<string, React.ReactNode> = {
       <path d="M8 11V7a4 4 0 0 1 8 0v4" />
     </>
   ),
+  trofeu: (
+    <>
+      <path d="M8 21h8M12 17v4" />
+      <path d="M7 4h10v5a5 5 0 0 1-10 0z" />
+      <path d="M17 6h2.5a2.5 2.5 0 0 1-2.8 3.6M7 6H4.5a2.5 2.5 0 0 0 2.8 3.6" />
+    </>
+  ),
+  raio: <path d="M13 2 4.5 13.5H12L11 22l8.5-11.5H12z" />,
+  cima: <path d="M12 19V5M6 11l6-6 6 6" />,
+  baixo: <path d="M12 5v14M6 13l6 6 6-6" />,
   direita: <path d="M5 12h14M13 6l6 6-6 6" />,
   esquerda: <path d="M19 12H5M11 6l-6 6 6 6" />,
   alvo: (

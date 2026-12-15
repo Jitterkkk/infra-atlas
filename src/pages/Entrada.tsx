@@ -11,6 +11,7 @@ import { Icone } from '../components/Icone';
 import { ItemEntrada, SeloCategoria, SeloLocal, SeloTipo } from '../components/Selos';
 import { NaoEncontrado } from './NaoEncontrado';
 import { PaginaModulo } from './Modulos';
+import { TesteSe } from './Desafios';
 
 const NIVEL: Record<string, string> = { basico: 'Básico', intermediario: 'Intermediário', avancado: 'Avançado' };
 
@@ -222,6 +223,7 @@ export function PaginaEntrada({ id, moduloId }: { id: string; moduloId: string |
               <div className="lista compacta">{mods.map((x) => <ItemEntrada key={x.id} e={x} />)}</div>
             </section>
           )}
+          <TesteSe id={e.id} />
           {e.tags.length > 0 && (
             <section className="painel">
               <h3>Tags</h3>

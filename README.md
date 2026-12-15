@@ -15,6 +15,7 @@ e se conecta a outros termos (`IP → máscara → gateway → roteador → NAT 
 - **Procedimentos** com checklist que dá para marcar (fica salvo no navegador)
 - **Módulos**: trilhas em ordem, com progresso
 - **Mapa** interativo de como os assuntos se ligam
+- **Desafios** em 5 níveis (Fundamentos, Suporte N1, N2, N3 e Projeto): provas com correção na hora, que destravam o próximo nível e guardam a data em que você passou
 - **Glossário** A–Z com filtros por categoria e tipo
 - Favoritos, vistos recentemente, tema claro/escuro
 
@@ -46,6 +47,7 @@ content/
   termos/             conceitos (endereco-ip.md, vlan.md, zabbix.md…)
   procedimentos/      roteiros passo a passo
   modulos/            trilhas de estudo
+  desafios/           provas por nível, com os 5 níveis de dificuldade
   _local/             SÓ NA SUA MÁQUINA (fora do Git): clientes, IPs, URLs internas
 templates/            modelos usados pelo "npm run novo"
 scripts/              validação e criação de páginas
@@ -59,6 +61,7 @@ npm run novo -- termo bgp "BGP" --cat=redes
 npm run novo -- procedimento resetar-onu "Resetar ONU" --cat=equipamentos
 npm run novo -- modulo fibra-optica "Fibra óptica"
 npm run novo -- cliente acme "ACME Indústria"
+npm run novo -- desafio n2-dns "DNS na prática" --nivel=2 --cat=redes
 ```
 
 Formato de uma página:
@@ -171,6 +174,43 @@ git push
 ```
 
 O GitHub Actions roda a mesma validação a cada push.
+
+## Desafios
+
+A aba **Desafios** (`#/d`) tem provas curtas divididas em 5 níveis. Para passar num desafio é preciso tirar **70%** ou mais. Quando você passa em todos os desafios de um nível, o próximo destrava. O resultado fica salvo no navegador, com a melhor nota e a data da aprovação. O **treino rápido** sorteia 10 questões dos níveis já destravados e não conta para destravar nada.
+
+| Nível | Nome | O que cobra |
+|---|---|---|
+| 1 | Fundamentos | IP, máscara, gateway, DNS, DHCP, portas, equipamentos |
+| 2 | Suporte N1 | Comandos do dia a dia, ler saídas, roteiro de "sem internet" |
+| 3 | Suporte N2 | Sub-redes, VLAN, NAT, firewall, acesso remoto |
+| 4 | Suporte N3 | AD e Microsoft 365, backup e ransomware, monitoramento e failover |
+| 5 | Projeto | Diagnóstico de cliente, matriz de riscos, custo em 5 anos, proposta |
+
+Cada desafio é um arquivo em `content/desafios/`. O frontmatter tem `tipo: desafio`, `nivel` (1 a 5), `ordem` dentro do nível e `relacionados`, que são as páginas cobradas pelo desafio. Essas páginas ganham um quadro "Teste-se" na lateral. No corpo, cada questão é um bloco ` ```questao ` com YAML:
+
+| `tipo` | Campos | Como a pessoa responde |
+|---|---|---|
+| `escolha` | `certa` e `erradas` (2 ou mais) | Escolhe uma alternativa |
+| `multipla` | `certas` e `erradas` | Marca todas as corretas |
+| `ordem` | `itens`, já na ordem certa | Reordena os itens |
+| `digitar` | `respostas` aceitas e `dica` (opcional) | Digita a resposta |
+| `associar` | `pares`, uma linha `- [esquerda, direita]` por par | Liga cada item ao par certo |
+
+Toda questão tem `pergunta` (Markdown), `explicacao` (aparece depois de responder) e `revisar` (ids das páginas para estudar se errar). Para analisar uma saída de comando, use `saida: |` e, se quiser, `linguagem: powershell`. O app embaralha as alternativas a cada tentativa, então escreva a certa onde quiser. Na resposta digitada, maiúsculas, espaços extras, crases e ponto final não contam.
+
+```yaml
+tipo: escolha
+pergunta: O PC recebeu o IP `169.254.10.5`. O que isso indica?
+certa: Ele não conseguiu falar com o servidor DHCP
+erradas:
+  - O IP está em conflito com outro aparelho
+  - O DNS está fora do ar
+explicacao: A faixa `169.254.0.0/16` (APIPA) é o IP que o Windows dá a si mesmo quando nenhum [[dhcp]] responde.
+revisar: [dhcp]
+```
+
+O `npm run check` valida cada questão e aponta a linha do erro. Ele também confere se as páginas em `revisar` e `relacionados` existem e exige pelo menos 4 questões por desafio.
 
 ## Clientes e informações sensíveis
 

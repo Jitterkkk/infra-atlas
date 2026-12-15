@@ -58,6 +58,19 @@ export const lidos = criarStore<string[]>('lidos', []);
 export const checklists = criarStore<Record<string, number[]>>('checklists', {});
 export const tema = criarStore<'light' | 'dark' | null>('tema', null);
 
+/** Resultado de cada desafio: a "prova" do que já foi aprendido. */
+export interface ResultadoDesafio {
+  /** Melhor nota, em %. */
+  melhor: number;
+  /** Nota da última tentativa, em %. */
+  ultima: number;
+  tentativas: number;
+  /** Data (ISO) da primeira vez que passou da nota mínima. */
+  aprovadoEm?: string;
+  ultimaEm: string;
+}
+export const resultados = criarStore<Record<string, ResultadoDesafio>>('desafios', {});
+
 export function alternar(store: Store<string[]>, id: string) {
   store.set((lista) => (lista.includes(id) ? lista.filter((x) => x !== id) : [...lista, id]));
 }

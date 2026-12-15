@@ -210,3 +210,8 @@ export function renderizar(chave: string, corpo: string): Renderizado {
 export function renderizarSimples(texto: string): string {
   return limpar(md.parse(texto) as string);
 }
+
+/** Uma linha de Markdown (sem parágrafo em volta): alternativas, itens e pares dos desafios. */
+export function renderizarLinha(texto: string): string {
+  return limpar(md.parseInline(texto) as string);
+}

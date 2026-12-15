@@ -14,6 +14,7 @@ Base de conhecimento pessoal de um Analista de Infraestrutura de TI. App React +
   - **termo**: `O que é?`, `Como funciona?`, `Como age nos equipamentos?`, `Na prática`, `Problemas comuns`
   - **procedimento**: `Quando usar`, `Antes de começar`, `Passo a passo`, `Checklist` (com `- [ ]`), `Se der errado`
   - **modulo**: `itens:` no frontmatter na ordem de estudo; corpo curto (`Objetivo`, `Ao terminar você consegue`)
+  - **desafio** (`content/desafios/`, `npm run novo -- desafio <id> "Título" --nivel=N`): `tipo: desafio`, `nivel` 1 a 5, `ordem`, `relacionados`; no corpo, um bloco ` ```questao ` (YAML) por pergunta, no mínimo 4
 - Ligue as páginas: use `[[id]]` no texto e `relacionados:` no frontmatter. Ao criar um termo novo, volte nas páginas existentes que deveriam citá-lo e adicione o link; inclua-o no módulo que fizer sentido.
 - Estilo: direto, prático, exemplos reais de comandos (Windows, Linux, MikroTik, Cisco), tabelas quando comparar coisas. Explique como para quem está começando, sem perder a precisão técnica.
 - Valores no YAML com `: ` no meio precisam de aspas simples.
@@ -34,6 +35,17 @@ A sintaxe completa está no README (seção "Exemplos visuais") e o leitor/valid
 - YAML: aspas em textos com `: ` ou que começam com `**`, `[`, crase ou `*`. Linhas de tabela uma por linha (`- [a, b]`), nunca `[[a, b]]` (vira wikilink).
 - Rode `npm run check` depois de escrever: ele aponta o bloco e o passo com erro.
 
+### Desafios
+
+Provas por nível que testam o conteúdo do Atlas. Níveis: 1 Fundamentos, 2 Suporte N1, 3 Suporte N2, 4 Suporte N3, 5 Projeto. Ids no formato `n<nivel>-<assunto>`.
+
+- Tipos de questão: `escolha` (`certa` + `erradas`), `multipla` (`certas` + `erradas`), `ordem` (`itens` na ordem certa), `digitar` (`respostas` aceitas, `dica`), `associar` (`pares` com `- [a, b]` em cada linha). O app embaralha.
+- Toda questão tem `pergunta`, `explicacao` (ensina, com `[[links]]`) e `revisar` (ids das páginas onde está a resposta). Prefira cenário real e leitura de saída de comando (`saida: |` + `linguagem:`) a decoreba.
+- A resposta certa tem que estar explicada nas páginas de `revisar`. Se não estiver, melhore a página primeiro.
+- `ordem` só quando a sequência é única. Se dois passos podem trocar de lugar, use outro tipo.
+- YAML: aspas em texto com `: `, ou que começa com crase, `"`, `[` ou `*`; número com ponto ou vírgula vai entre aspas (`"70.000"`); texto com barra invertida vai em aspas simples.
+- Ao criar um termo novo, veja se cabe uma questão nele no desafio do nível certo.
+
 ## Segurança (regra dura)
 
 - Nada de senha, token, chave, community real ou arquivo de VPN no conteúdo. Use marcadores: `<SENHA_FORTE>`, `<COMMUNITY>`, `<ip-do-proxy>`.
@@ -45,5 +57,6 @@ A sintaxe completa está no README (seção "Exemplos visuais") e o leitor/valid
 - `src/lib/content.ts` carrega os .md (import.meta.glob) e monta ligações, backlinks e o grafo.
 - `src/lib/markdown.ts` renderiza (marked + DOMPurify), `[[wikilinks]]`, callouts `> [!DICA]`, os blocos visuais (`cena`, `anatomia`, `camadas`) e divide por seções `##`.
 - `src/lib/visuais.ts` lê e valida os blocos visuais (usado pelo app e pelo `npm run check`; sem imports relativos, o Node roda o .ts direto). `src/components/Cena.tsx` desenha e anima a cena.
+- `src/lib/desafios.ts` lê, valida e corrige as questões (usado pelo app e pelo `npm run check`, sem imports relativos). `src/pages/Desafios.tsx` tem a lista, as regras de nível e o "Teste-se"; `src/pages/Desafio.tsx` aplica a prova. Resultados ficam em `localStorage` (`atlas:desafios`).
 - `src/lib/search.ts` usa MiniSearch (sem acento, fuzzy). `src/lib/storage.ts` guarda favoritos/progresso/checklists no localStorage.
-- Rotas por hash (`#/t/<id>`, `#/m/<id>`, `#/glossario`, `#/grafo`) para funcionar em hospedagem estática.
+- Rotas por hash (`#/t/<id>`, `#/m/<id>`, `#/glossario`, `#/grafo`, `#/d`, `#/d/<id>`, `#/d/treino`) para funcionar em hospedagem estática.
