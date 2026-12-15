@@ -7,7 +7,7 @@ nivel: basico
 resumo: Roteiro de camada em camada para descobrir onde a conexão quebra, do cabo ao DNS. Serve para uma máquina ou para o cliente inteiro.
 sinonimos: [sem internet, internet caiu, rede caiu, não navega, troubleshooting, sem conexão]
 tags: [diagnostico, troubleshooting, roteiro]
-relacionados: [modelo-osi, ping-icmp, traceroute, gateway, dns, dhcp, comandos-de-rede]
+relacionados: [modelo-osi, ping-icmp, traceroute, gateway, dns, dhcp, comandos-de-rede, failover-de-internet]
 ---
 
 ## Quando usar
@@ -27,7 +27,7 @@ Faça três perguntas, que já cortam metade do caminho:
 |---|---|
 | Só uma máquina | Cabo, Wi-Fi, IP/DHCP, configuração da máquina |
 | Um setor/andar | [[switch]] daquele setor, [[vlan]], uplink |
-| Todo mundo | [[roteador]]/firewall, link do provedor, energia |
+| Todo mundo | [[roteador]]/firewall, link do provedor, energia ([[nobreak]]). Com dois links, veja [[failover-de-internet]] |
 | Só um sistema | O sistema em si, [[dns]] ou [[firewall]] |
 
 ## Passo a passo

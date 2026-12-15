@@ -7,7 +7,7 @@ nivel: basico
 resumo: Equipamento que liga redes diferentes e decide o caminho dos pacotes pelo IP. Na borda da empresa, também faz NAT, firewall, DHCP e VPN.
 sinonimos: [router, roteador de borda, RB, routerboard, CPE, CE]
 tags: [camada-3, borda, hardware]
-relacionados: [tabela-de-roteamento, gateway, nat, firewall, mikrotik-routeros, cisco-ios, switch]
+relacionados: [tabela-de-roteamento, gateway, nat, firewall, mikrotik-routeros, cisco-ios, switch, failover-de-internet]
 ---
 
 ## O que é?
@@ -125,7 +125,7 @@ passos:
 - **Interfaces**: cada porta é uma rede diferente (WAN, LAN, VLANs, túneis de VPN). Diferente do [[switch]], em que todas as portas são a mesma rede.
 - **Na LAN**: o IP do roteador é o [[gateway]] de todos.
 - **No provedor**: o roteador do cliente aponta a rota padrão para o IP do provedor.
-- **Em redundância**: dois links, duas rotas padrão com prioridades (failover) ou balanceamento.
+- **Em redundância**: dois links, duas rotas padrão com prioridades (failover) ou balanceamento. Ver [[failover-de-internet]].
 - **Monitoramento**: o [[zabbix]] coleta tráfego por interface, CPU e status via [[snmp]].
 
 ## Na prática

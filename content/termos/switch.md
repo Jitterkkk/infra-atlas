@@ -7,7 +7,7 @@ nivel: basico
 resumo: Equipamento que conecta os dispositivos de uma mesma rede e entrega cada quadro só na porta certa, pelo MAC.
 sinonimos: [comutador, switch gerenciável, switch L2, switch L3, switch PoE, STP, spanning tree, LACP]
 tags: [camada-2, hardware, lan]
-relacionados: [endereco-mac, vlan, arp, roteador, cisco-ios, snmp]
+relacionados: [endereco-mac, vlan, arp, roteador, cisco-ios, snmp, rack-e-cabeamento, wi-fi]
 ---
 
 ## O que é?
@@ -108,7 +108,8 @@ passos:
 - **Uplinks** entre switches e para o [[roteador]] são **trunk** (várias VLANs).
 - **Portas de usuário** são **access** numa VLAN.
 - **IP de gerência**: numa VLAN de gerência, com [[gateway]] configurado, para acesso via [[ssh]] e monitoramento no [[zabbix]].
-- **PoE**: o switch tem um orçamento total de watts. Muitos APs e câmeras podem estourar.
+- **PoE**: o switch tem um orçamento total de watts. Muitos APs e câmeras podem estourar. Sem switch PoE, um injetor PoE alimenta um aparelho por vez ([[wi-fi]]).
+- **No rack**: patch panel em cima, switch logo abaixo e patch cords curtos e identificados ([[rack-e-cabeamento]]).
 
 ## Na prática
 

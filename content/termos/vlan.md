@@ -7,7 +7,7 @@ nivel: intermediario
 resumo: Divide um switch físico em várias redes virtuais isoladas. É assim que se separa usuários, câmeras, telefonia e visitantes no mesmo cabeamento.
 sinonimos: [Virtual LAN, 802.1Q, trunk, porta access, porta tronco, tag, VLAN nativa]
 tags: [camada-2, segmentacao]
-relacionados: [switch, roteador, dhcp, endereco-mac, mikrotik-routeros, cisco-ios]
+relacionados: [switch, roteador, dhcp, endereco-mac, mikrotik-routeros, cisco-ios, rede-de-visitantes, wi-fi]
 ---
 
 ## O que é?
@@ -133,7 +133,7 @@ rodape: Na porta de **acesso** a tag não existe. O PC nem sabe que está numa V
 
 - **[[switch]]**: define as VLANs e o modo de cada porta (access/trunk).
 - **[[roteador]]**: tem uma subinterface ou interface VLAN para cada rede, com o IP que será o [[gateway]] dela ("router on a stick").
-- **Access point**: cada SSID vai para uma VLAN (Wi-Fi corporativo na 10, visitantes na 50). A porta do switch para o AP é trunk.
+- **Access point**: cada SSID vai para uma VLAN (Wi-Fi corporativo na 10, visitantes na 50). A porta do switch para o AP é trunk. Exemplo completo, com as regras de firewall, em [[rede-de-visitantes]].
 - **Telefone IP**: muitas vezes a porta é access na VLAN de dados com uma *voice VLAN* adicional.
 - **Hipervisor** ([[virtualizacao]]): a porta do servidor é trunk e cada VM recebe a VLAN no port group.
 

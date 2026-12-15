@@ -8,6 +8,7 @@ resumo: Conceitos de nuvem, identidade e rede virtual, até entrar no console e 
 itens:
   - computacao-em-nuvem
   - iam-e-mfa
+  - microsoft-365
   - vpc
   - security-group
   - acessar-console-nuvem

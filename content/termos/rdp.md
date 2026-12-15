@@ -7,7 +7,7 @@ nivel: basico
 resumo: Acesso remoto gráfico a servidores e estações Windows. Porta 3389, nunca exposta direto na internet.
 sinonimos: [Remote Desktop, Área de Trabalho Remota, mstsc, Terminal Server, RDS, RD Gateway]
 tags: [acesso-remoto, windows]
-relacionados: [ssh, tcp-udp-portas, vpn, nat, acessar-vm-na-nuvem]
+relacionados: [ssh, tcp-udp-portas, vpn, nat, acessar-vm-na-nuvem, ransomware]
 ---
 
 ## O que é?
@@ -103,7 +103,7 @@ Enable-NetFirewallRule -DisplayGroup "Remote Desktop"   # em Windows em portugu�
 ```
 
 > [!PERIGO]
-> RDP exposto na internet (port forward da 3389) é a porta de entrada mais comum de ransomware. Acesse sempre por [[vpn]], RD Gateway ou bastion.
+> RDP exposto na internet (port forward da 3389) é a porta de entrada mais comum de ransomware. Acesse sempre por [[vpn]], RD Gateway ou bastion. Veja como esse ataque acontece, passo a passo, em [[ransomware]].
 
 > [!SITUACAO]
 > **"As suas credenciais não funcionaram"**, mas o usuário jura que a senha está certa (e entra normalmente no PC dele).

@@ -7,7 +7,7 @@ nivel: intermediario
 resumo: O protocolo padrão para monitorar equipamentos de rede (switches, roteadores, nobreaks, impressoras). É assim que o Zabbix lê tráfego, CPU e status das portas.
 sinonimos: [Simple Network Management Protocol, community, OID, MIB, trap, snmpwalk, SNMPv2c, SNMPv3]
 tags: [monitoramento, protocolo]
-relacionados: [zabbix, zabbix-itens-e-triggers, switch, roteador, tcp-udp-portas]
+relacionados: [zabbix, zabbix-itens-e-triggers, switch, roteador, tcp-udp-portas, nobreak]
 ---
 
 ## O que é?

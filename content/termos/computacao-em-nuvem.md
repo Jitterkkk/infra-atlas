@@ -7,7 +7,7 @@ nivel: basico
 resumo: Alugar servidores, rede, armazenamento e serviços de um provedor (AWS, Azure, Google Cloud) em vez de manter hardware próprio. Paga pelo que usa.
 sinonimos: [nuvem, cloud, AWS, Azure, Google Cloud, GCP, IaaS, PaaS, SaaS, região, zona de disponibilidade]
 tags: [nuvem, fundamentos]
-relacionados: [vpc, security-group, iam-e-mfa, virtualizacao, acessar-console-nuvem]
+relacionados: [vpc, security-group, iam-e-mfa, virtualizacao, acessar-console-nuvem, microsoft-365]
 ---
 
 ## O que é?
@@ -49,6 +49,7 @@ rodape: É o **modelo de responsabilidade compartilhada** (em destaque, o que fi
 - **Zona de disponibilidade (AZ)**: datacenters separados dentro da região. Espalhar recursos em AZs diferentes dá redundância.
 - **Conta / assinatura**: onde os recursos e a cobrança ficam. Uma empresa costuma ter várias (produção, homologação, um cliente por conta).
 - **Responsabilidade compartilhada**: o provedor cuida do datacenter; **você** cuida das configurações, acessos, atualizações e backups.
+- **Custo em 5 anos**: compare nuvem e equipamento próprio pelo custo total (entrada + mensal × 60 + manutenção), e não só pela entrada. O exemplo mais comum de SaaS que substitui um servidor inteiro é o [[microsoft-365]]. Como montar a conta: [[relatorio-de-diagnostico]].
 
 ### Mesma coisa, nomes diferentes
 

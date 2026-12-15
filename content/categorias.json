@@ -6,5 +6,6 @@
   { "id": "nuvem", "nome": "Nuvem", "cor": "#06b6d4", "descricao": "Computação em nuvem: contas, redes virtuais e acesso." },
   { "id": "monitoramento", "nome": "Monitoramento", "cor": "#22c55e", "descricao": "Zabbix, SNMP e alertas." },
   { "id": "diagnostico", "nome": "Diagnóstico", "cor": "#ec4899", "descricao": "Ferramentas e roteiros para achar a causa de um problema." },
+  { "id": "gestao", "nome": "Gestão e projetos", "cor": "#0d9488", "descricao": "Diagnóstico de cliente novo, riscos, propostas e documentação." },
   { "id": "clientes", "nome": "Clientes", "cor": "#64748b", "descricao": "Anotações por cliente. Ficam só na sua máquina (pasta content/_local)." }
 ]

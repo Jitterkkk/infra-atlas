@@ -7,7 +7,7 @@ nivel: intermediario
 resumo: Um túnel criptografado pela internet que liga você (ou uma rede inteira) a outra rede como se estivesse lá dentro. Normalmente é o primeiro passo para acessar ambiente de cliente.
 sinonimos: [Virtual Private Network, túnel, IPsec, WireGuard, OpenVPN, SSL VPN, FortiClient, site-to-site, client-to-site, split tunnel]
 tags: [seguranca, acesso-remoto, tunel]
-relacionados: [firewall, tabela-de-roteamento, mascara-de-rede, nat, roteador, acessar-zabbix-de-cliente]
+relacionados: [firewall, tabela-de-roteamento, mascara-de-rede, nat, roteador, acessar-zabbix-de-cliente, microsoft-365, ransomware]
 ---
 
 ## O que é?
@@ -118,6 +118,7 @@ passos:
 - **Seu notebook**: roda o cliente (FortiClient, OpenVPN Connect, WireGuard, cliente nativo do Windows).
 - **Nuvem**: VPN Gateway (Azure) e Site-to-Site VPN (AWS) ligam a [[vpc]] à rede local.
 - **Monitoramento**: o [[zabbix]] (ou o [[zabbix-proxy]]) pode alcançar redes de clientes por VPN. Veja [[acessar-zabbix-de-cliente]].
+- **Durante uma migração**: a VPN pode ser a ponte temporária até os arquivos do servidor antigo enquanto eles vão para a nuvem ([[microsoft-365]]). Um usuário por pessoa (nunca um usuário compartilhado) e, se possível, MFA.
 
 ## Na prática
 

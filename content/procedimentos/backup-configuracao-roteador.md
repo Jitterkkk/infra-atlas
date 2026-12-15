@@ -7,7 +7,7 @@ nivel: basico
 resumo: Salvar a configuração antes de qualquer mudança, para poder comparar e voltar atrás. MikroTik, Cisco e onde guardar.
 sinonimos: [backup mikrotik, export mikrotik, backup cisco, salvar configuração, running-config]
 tags: [mikrotik, cisco, backup, mudanca]
-relacionados: [mikrotik-routeros, cisco-ios, roteador, switch]
+relacionados: [mikrotik-routeros, cisco-ios, roteador, switch, backup]
 ---
 
 ## Quando usar

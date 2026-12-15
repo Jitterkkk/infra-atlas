@@ -7,7 +7,7 @@ nivel: intermediario
 resumo: IAM define quem pode fazer o quê em cada recurso. MFA é o segundo fator na hora do login. Juntos, são a principal defesa das contas de nuvem.
 sinonimos: [IAM, identidade e acesso, MFA, 2FA, autenticação em dois fatores, RBAC, Entra ID, Azure AD, SSO, IAM Identity Center, role, policy, menor privilégio]
 tags: [nuvem, seguranca, identidade]
-relacionados: [computacao-em-nuvem, acessar-console-nuvem, vpn, firewall]
+relacionados: [computacao-em-nuvem, acessar-console-nuvem, vpn, firewall, microsoft-365]
 ---
 
 ## O que é?
@@ -45,7 +45,7 @@ rodape: Comece sempre pelo **mínimo necessário** e vá liberando. O contrário
 
 ### Azure
 
-- **Tenant (Entra ID, antigo Azure AD)**: o diretório de identidades da organização.
+- **Tenant (Entra ID, antigo Azure AD)**: o diretório de identidades da organização. É o mesmo cadastro usado pelo [[microsoft-365]].
 - **Assinatura (subscription)**: onde ficam os recursos e a cobrança.
 - **RBAC**: papéis aplicados num escopo (assinatura, grupo de recursos ou recurso). Principais: **Owner**, **Contributor**, **Reader**.
 

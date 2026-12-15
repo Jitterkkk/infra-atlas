@@ -7,7 +7,7 @@ nivel: basico
 resumo: Serviço que entrega IP, máscara, gateway e DNS automaticamente para quem conecta na rede.
 sinonimos: [Dynamic Host Configuration Protocol, servidor DHCP, lease, concessão, DHCP relay, ip helper]
 tags: [servicos-de-rede, enderecamento]
-relacionados: [endereco-ip, gateway, dns, endereco-mac, vlan]
+relacionados: [endereco-ip, gateway, dns, endereco-mac, vlan, active-directory, rede-de-visitantes]
 ---
 
 ## O que é?
@@ -119,6 +119,7 @@ passos:
 - **Servidor DHCP** pode estar no [[roteador]] (comum em MikroTik), num Windows Server, no [[firewall]] ou num switch camada 3.
 - **Broadcast não atravessa roteador.** Se o servidor está em outra [[vlan]], o roteador/switch L3 daquela VLAN precisa de **DHCP relay** (no Cisco: `ip helper-address`) para repassar o pedido.
 - **Reserva (IP fixo via DHCP)**: amarra um IP a um [[endereco-mac]]. Ideal para impressoras e câmeras: o IP nunca muda e a configuração continua centralizada.
+- **DHCP fora do servidor**: em escritório pequeno com um servidor só (que também é o controlador de domínio do [[active-directory]]), levar o DHCP para o gateway faz a rede continuar entregando IP mesmo com o servidor desligado. Enquanto o AD existir, o gateway entrega o DC como DNS.
 
 ## Na prática
 
@@ -185,3 +186,4 @@ grupos:
 - **Pool esgotado**: rede de visitantes com lease longo. Diminua o lease (ex.: 1h) ou aumente a rede.
 - **DHCP "pirata"**: alguém liga um roteador doméstico na rede e os PCs começam a pegar `192.168.0.x`. Ache o MAC do servidor falso (`ipconfig /all` mostra o IP do servidor DHCP) e localize a porta no [[switch]]. Prevenção: *DHCP snooping*.
 - **IP fixo dentro do range do DHCP**: conflito mais cedo ou mais tarde.
+- **Impressora que "some"**: o IP dela mudou pelo DHCP, ou ela foi instalada por descoberta automática (WSD). Reserve o IP e instale pela porta TCP/IP padrão (ver [[primeiros-socorros-cliente-novo]]).

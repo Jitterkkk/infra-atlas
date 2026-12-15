@@ -7,7 +7,7 @@ nivel: basico
 resumo: O IP do roteador que leva seus pacotes para fora da sua rede. Sem ele você só fala com quem está na mesma sub-rede.
 sinonimos: [default gateway, gateway, puerta de enlace, rota padrão, next hop]
 tags: [camada-3, roteamento]
-relacionados: [endereco-ip, mascara-de-rede, roteador, tabela-de-roteamento, arp, nat]
+relacionados: [endereco-ip, mascara-de-rede, roteador, tabela-de-roteamento, arp, nat, failover-de-internet]
 ---
 
 ## O que é?

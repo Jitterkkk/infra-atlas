@@ -7,7 +7,7 @@ nivel: intermediario
 resumo: Filtra o tráfego com regras de origem, destino, porta e estado da conexão. Decide o que entra, o que sai e o que atravessa a rede.
 sinonimos: [regras de firewall, ACL, filtro de pacotes, stateful, iptables, nftables, ufw, Windows Firewall, NGFW, UTM]
 tags: [seguranca, camada-3, camada-4]
-relacionados: [nat, tcp-udp-portas, security-group, vpn, roteador, mikrotik-routeros]
+relacionados: [nat, tcp-udp-portas, security-group, vpn, roteador, mikrotik-routeros, rede-de-visitantes, ransomware, failover-de-internet]
 ---
 
 ## O que é?
@@ -114,10 +114,12 @@ passos:
 ## Como age nos equipamentos?
 
 - **Na borda**: protege a rede da internet e o próprio roteador (chain input).
-- **Entre [[vlan]]s**: impede que visitantes ou câmeras acessem servidores.
+- **Entre [[vlan]]s**: impede que visitantes ou câmeras acessem servidores (exemplo completo em [[rede-de-visitantes]]).
 - **No servidor**: segunda camada de proteção; precisa liberar portas como 10050 do [[zabbix]] agent.
 - **Na nuvem**: cada VM tem seu [[security-group]].
 - Com [[nat]]: o port forward abre a porta e o firewall decide **quem** pode usá-la.
+- **IPS (prevenção de intrusão)**: além de olhar IP e porta, inspeciona o conteúdo e bloqueia ataques conhecidos, IPs maliciosos e categorias de malware e phishing. Gateways de pequeno porte (UniFi, Fortinet, pfSense com Suricata) já trazem; confira se a velocidade com o IPS ligado comporta os links.
+- **Regra de ouro em cliente pequeno**: **nenhuma porta aberta para dentro**. Acesso remoto por [[vpn]] com usuário individual e MFA, e nada de RDP ou AnyDesk publicados na internet ([[ransomware]]).
 
 ## Na prática
 

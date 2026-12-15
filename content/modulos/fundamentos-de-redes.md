@@ -16,6 +16,7 @@ itens:
   - dns
   - tcp-udp-portas
   - vlan
+  - wi-fi
   - nat
   - tabela-de-roteamento
 ---

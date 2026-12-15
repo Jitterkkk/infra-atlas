@@ -13,6 +13,7 @@ itens:
   - cisco-ios
   - firewall
   - nat
+  - failover-de-internet
   - primeiro-acesso-mikrotik
   - backup-configuracao-roteador
   - configuracao-basica-roteador

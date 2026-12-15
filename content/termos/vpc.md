@@ -65,7 +65,7 @@ equipamentos:
     tipo: vm
     nome: Banco de dados
     linhas: [10.20.2.20, sem IP público]
-    pos: [2, 1]
+    pos: [3, 1]
 cabos: [net - igw, igw - web, web - db, db - nat, nat - igw]
 areas:
   - nome: Pública 10.20.1.0/24
