@@ -31,6 +31,12 @@ export const TIPOS_EQUIPAMENTO = [
   'monitor',
   'internet',
   'nuvem',
+  'nobreak',
+  'disco',
+  'energia',
+  'modem',
+  'email',
+  'patch',
 ] as const;
 export type TipoEquipamento = (typeof TIPOS_EQUIPAMENTO)[number];
 

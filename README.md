@@ -100,7 +100,8 @@ titulo: O PC descobre o MAC da impressora
 equipamentos:
   - id: pc
     tipo: pc            # pc, notebook, celular, impressora, camera, telefone, pessoa, switch,
-    nome: PC            # roteador, ap, firewall, servidor, vm, monitor, internet, nuvem
+    nome: PC            # roteador, ap, firewall, servidor, vm, monitor, internet, nuvem,
+                        # nobreak, disco, energia, modem, email, patch
     linhas: [192.168.1.20]
     pos: [0, 0]         # [coluna, linha]; use no máximo 4 colunas
   - id: imp

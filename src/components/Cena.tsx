@@ -31,6 +31,12 @@ const GRUPO: Record<TipoEquipamento, string> = {
   monitor: 'mon',
   internet: 'web',
   nuvem: 'web',
+  nobreak: 'ener',
+  disco: 'srv',
+  energia: 'ener',
+  modem: 'rede',
+  email: 'host',
+  patch: 'rede',
 };
 
 const ICONES: Record<TipoEquipamento, React.ReactNode> = {
@@ -120,6 +126,39 @@ const ICONES: Record<TipoEquipamento, React.ReactNode> = {
     </>
   ),
   nuvem: <path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9z" />,
+  nobreak: (
+    <>
+      <rect x="5" y="2.5" width="14" height="19" rx="2" />
+      <path d="m12.8 6.5-3 5h4.4l-3 5" />
+    </>
+  ),
+  disco: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2.2" />
+      <circle cx="12" cy="11.2" r="3.4" />
+      <path d="M7 16.2h.01M17 16.2h-4" strokeWidth="2.2" />
+    </>
+  ),
+  energia: <path d="M13 2 4.5 13.5H12L11 22l8.5-11.5H12z" />,
+  modem: (
+    <>
+      <rect x="2" y="12" width="20" height="8" rx="1.8" />
+      <path d="M6 16h.01M9.5 16h.01M13 16h.01" strokeWidth="2.6" />
+      <path d="M17 12V5" />
+    </>
+  ),
+  email: (
+    <>
+      <rect x="2.5" y="5" width="19" height="14" rx="2" />
+      <path d="m3 6.5 9 6.5 9-6.5" />
+    </>
+  ),
+  patch: (
+    <>
+      <rect x="2" y="7" width="20" height="10" rx="1.2" />
+      <path d="M5 10.5h2.4v3H5zM9.2 10.5h2.4v3H9.2zM13.4 10.5h2.4v3h-2.4zM17.6 10.5H20v3h-2.4z" />
+    </>
+  ),
 };
 
 const COR_AREA: Record<string, string> = {
@@ -139,18 +178,24 @@ interface Ponto {
 
 const centro = (e: Equipamento): Ponto => ({ x: PAD + e.x * CW + CW / 2, y: PAD + e.y * CH + IY });
 
-/** Afasta o começo e o fim da rota do centro do ícone, para o pacote não nascer "dentro" dele. */
-function aparar(pts: Ponto[]): Ponto[] {
-  const mover = (a: Ponto, b: Ponto): Ponto => {
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const d = Math.hypot(dx, dy) || 1;
-    const k = Math.min(R + 8, d / 2) / d;
-    return { x: a.x + dx * k, y: a.y + dy * k };
+/**
+ * Afasta o começo e o fim da rota do centro do ícone, para o pacote não nascer "dentro" dele.
+ * Chegando por baixo, o pacote para depois do nome e das linhas do destino (textoFim), e não em cima deles.
+ */
+function aparar(pts: Ponto[], textoFim: number): Ponto[] {
+  const mover = (a: Ponto, b: Ponto, dist: number): Ponto => {
+    const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    return { x: a.x + ((b.x - a.x) * dist) / d, y: a.y + ((b.y - a.y) * dist) / d };
   };
   const out = [...pts];
-  out[0] = mover(pts[0], pts[1]);
-  out[out.length - 1] = mover(pts[pts.length - 1], pts[pts.length - 2]);
+  const ini = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+  out[0] = mover(pts[0], pts[1], Math.min(R + 8, ini / 2));
+  const fim = pts[pts.length - 1];
+  const ant = pts[pts.length - 2];
+  const d = Math.hypot(ant.x - fim.x, ant.y - fim.y) || 1;
+  const sobe = (ant.y - fim.y) / d; // > 0: o pacote vem de baixo
+  const dist = sobe > 0.5 ? Math.min(Math.max(R + 8, (textoFim + 15) / sobe), d - R - 8) : Math.min(R + 8, d / 2);
+  out[out.length - 1] = mover(fim, ant, dist);
   return out;
 }
 
@@ -280,12 +325,25 @@ export function Cena({ dados }: { dados: DadosCena }) {
   const destaque = new Set(passo.destaque);
 
   const pacotes = passo.rotas.map((r) => {
-    const pts = aparar(r.map((id) => centro(porId.get(id)!)));
+    const nLinhas = linhas.get(r[r.length - 1])?.linhas.length ?? 0;
+    const textoFim = nLinhas ? R + 39 + (nLinhas - 1) * 15 : R + 23; // onde termina o texto embaixo do ícone
+    const pts = aparar(
+      r.map((id) => centro(porId.get(id)!)),
+      textoFim,
+    );
     const n = r.length - 1;
     const h = saltos === Infinity ? n : Math.min(saltos, n);
     return { pos: posicao(pts, h), chegou: h >= n };
   });
   const largura = passo.rotulo ? passo.rotulo.length * 7.3 + 20 : 16;
+  // o pacote parado no fim da rota fica em cima do último cabo: esconde o rótulo dele para não embolar
+  const caboSobPacote = new Set<string>();
+  passo.rotas.forEach((r, k) => {
+    if (!pacotes[k].chegou || r.length < 2) return;
+    const [x, y] = [r[r.length - 2], r[r.length - 1]];
+    caboSobPacote.add(`${x}|${y}`);
+    caboSobPacote.add(`${y}|${x}`);
+  });
 
   return (
     <div
@@ -338,7 +396,11 @@ export function Cena({ dados }: { dados: DadosCena }) {
               <g key={k}>
                 <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className={`cabo cabo-${c.estilo}${ativo ? ' ativo' : ''}`} />
                 {c.rotulo && (
-                  <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2 - 7} className="cabo-rotulo">
+                  <text
+                    x={(a.x + b.x) / 2}
+                    y={(a.y + b.y) / 2 - 7}
+                    className={`cabo-rotulo${caboSobPacote.has(`${c.a}|${c.b}`) ? ' sob-pacote' : ''}`}
+                  >
                     {c.rotulo}
                   </text>
                 )}

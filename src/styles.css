@@ -1865,6 +1865,9 @@ a.trilha-corpo:hover {
   stroke-width: 4px;
   stroke-linejoin: round;
 }
+.cabo-rotulo.sob-pacote {
+  opacity: 0;
+}
 .eq {
   --eq: #3b82f6;
 }
@@ -1882,6 +1885,9 @@ a.trilha-corpo:hover {
 }
 .eq-web {
   --eq: #06b6d4;
+}
+.eq-ener {
+  --eq: #eab308;
 }
 .eq-fundo {
   fill: color-mix(in srgb, var(--eq) 13%, var(--surface));
