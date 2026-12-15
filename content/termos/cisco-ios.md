@@ -14,6 +14,24 @@ relacionados: [switch, roteador, vlan, ssh, snmp]
 
 O **IOS** (e o IOS-XE, mais novo) é o sistema dos switches **Catalyst** e roteadores **ISR** da Cisco. A sintaxe virou padrão de mercado: muitos fabricantes (Huawei, Dell, Aruba, Intelbras) usam comandos parecidos.
 
+```anatomia
+titulo: O prompt diz em que modo você está
+linhas:
+  - Usuário: "[host:SW-ANDAR1][u:>]"
+  - Privilegiado: "[host:SW-ANDAR1][p:#]"
+  - Configuração: "[host:SW-ANDAR1][c:(config)#]"
+  - Interface: "[host:SW-ANDAR1][i:(config-if)#]"
+grupos:
+  host: Nome do equipamento | Definido com `hostname`. Leia **sempre** antes de digitar, para não configurar o switch errado.
+  u: Usuário | Só consultas básicas. `enable` sobe para o privilegiado.
+  p: Privilegiado | Todos os `show`, `copy` e `reload`. `configure terminal` entra na configuração.
+  c: Configuração global | Muda o equipamento todo (hostname, VLANs, rotas). `exit` volta um nível, `end` volta direto ao #.
+  i: Interface | Muda só aquela porta (`interface gi1/0/5`). Existem outros submodos, como config-vlan e config-line.
+```
+
+> [!ANALOGIA]
+> A **running-config** é o documento aberto no Word, com tudo o que você mudou. A **startup-config** é o arquivo salvo no disco. Se a energia acabar antes do Ctrl+S (`copy running-config startup-config`), você perde tudo o que não salvou.
+
 ## Como funciona?
 
 O IOS trabalha em **modos**, e o prompt mostra onde você está:
@@ -39,6 +57,46 @@ Atalhos que salvam tempo:
 - `no` desfaz um comando: `no shutdown`
 - `do` executa um `show` dentro do modo de configuração: `do show vlan brief`
 - Filtros: `show running-config | include hostname`, `| section interface`, `| begin vlan`
+
+```cena
+titulo: Running-config x startup-config
+equipamentos:
+  - id: tec
+    tipo: notebook
+    nome: Você (SSH)
+    pos: [0, 0]
+  - id: sw
+    tipo: switch
+    nome: SW-ANDAR1
+    linhas: ["running: porta 18 na VLAN 1", "startup: porta 18 na VLAN 1"]
+    pos: [1.6, 0]
+cabos: [tec - sw]
+passos:
+  - texto: "O switch guarda duas configurações: a **running-config** (a que está valendo agora, na memória) e a **startup-config** (a salva, que é carregada quando ele liga)."
+    destaque: [sw]
+  - texto: "Você coloca a porta 18 na VLAN 30. O comando vale **na hora**, mas só na running. A startup continua a antiga."
+    envia: tec > sw
+    rotulo: vlan 30
+    campos:
+      Comando: switchport access vlan 30
+      Vale agora?: sim
+      Está salvo?: não
+    atualiza:
+      sw: ["running: porta 18 na VLAN 30 ✔", "startup: porta 18 na VLAN 1"]
+  - texto: "Dias depois falta energia. O switch religa e carrega a **startup-config**: a mudança **sumiu** e a câmera da porta 18 para de funcionar."
+    destaque: [sw]
+    atualiza:
+      sw: ["running: porta 18 na VLAN 1 ✘", "startup: porta 18 na VLAN 1"]
+  - texto: "Do jeito certo: depois de configurar e testar, salve com `copy running-config startup-config` (ou `write memory`). Agora a mudança sobrevive a qualquer reinício."
+    envia: tec > sw
+    rotulo: copy run start
+    tipo: resposta
+    campos:
+      Comando: copy running-config startup-config
+      Está salvo?: sim
+    atualiza:
+      sw: ["running: porta 18 na VLAN 30 ✔", "startup: porta 18 na VLAN 30 ✔"]
+```
 
 ## Como age nos equipamentos?
 
@@ -93,6 +151,17 @@ write memory
 
 > [!DICA]
 > Antes de uma mudança arriscada remota, rode `reload in 10`. Se você perder o acesso, o equipamento reinicia em 10 minutos com a config salva. Se deu tudo certo, cancele com `reload cancel`.
+
+> [!SITUACAO]
+> **"Chegou um switch de andar novo. Em qual porta do switch principal ele está ligado?"** Em vez de seguir o cabo pelo forro:
+>
+> ```cisco
+> show cdp neighbors
+> ! Device ID   Local Intrf   Holdtme  Capability  Platform  Port ID
+> ! SW-ANDAR2   Gig 1/0/48    142      S I         C9200L    Gig 1/0/52
+> ```
+>
+> A linha diz: o vizinho **SW-ANDAR2** está na porta **Gi1/0/48** deste switch, ligado na porta **Gi1/0/52** dele. O CDP só enxerga equipamentos Cisco. Para outros fabricantes, use `show lldp neighbors` (com `lldp run` ativado).
 
 ## Problemas comuns
 

@@ -16,6 +16,9 @@ O **traceroute** (no Windows, `tracert`) lista os **saltos** (roteadores) entre 
 
 Enquanto o [[ping-icmp]] diz "chega ou não chega", o traceroute diz **onde** para de chegar.
 
+> [!ANALOGIA]
+> Imagine descobrir o caminho de uma entrega mandando caixas que só podem andar **uma parada**, depois **duas**, depois **três**. Em cada parada onde a caixa "morre", o centro de distribuição manda um aviso dizendo quem ele é. Juntando os avisos, você tem o mapa do caminho.
+
 ## Como funciona?
 
 Ele usa o **TTL** do pacote IP:
@@ -25,6 +28,61 @@ Ele usa o **TTL** do pacote IP:
 3. E assim por diante até o destino responder.
 
 O Windows usa ICMP; o Linux usa UDP por padrão (`-I` para ICMP, `-T` para TCP).
+
+```cena
+titulo: Como o traceroute descobre cada salto
+equipamentos:
+  - id: pc
+    tipo: pc
+    nome: PC
+    pos: [0, 0]
+  - id: r1
+    tipo: roteador
+    nome: Seu roteador
+    linhas: [192.168.1.1]
+    pos: [1, 0]
+  - id: r2
+    tipo: roteador
+    nome: Provedor
+    linhas: [100.64.10.1]
+    pos: [2, 0]
+  - id: dst
+    tipo: servidor
+    nome: Destino
+    linhas: [8.8.8.8]
+    pos: [3, 0]
+cabos: [pc - r1, r1 - r2, r2 - dst]
+tabelas:
+  - id: tr
+    titulo: Resultado do tracert 8.8.8.8
+    colunas: [Salto, Quem respondeu, Tempo]
+passos:
+  - texto: O traceroute manda pacotes com **TTL** (tempo de vida) crescente. Cada roteador diminui o TTL em 1. Quando chega a zero, o roteador descarta o pacote e avisa quem mandou (ICMP "tempo excedido"). É assim que cada salto se revela.
+    destaque: [pc]
+  - texto: "Pacote com **TTL=1**: morre no primeiro roteador, que avisa. Salto 1 descoberto."
+    envia: pc > r1
+    rotulo: TTL=1
+    bloqueado: true
+    tabelas:
+      tr:
+        - [1, 192.168.1.1, 1 ms]
+  - texto: "**TTL=2**: passa pelo primeiro (que tira 1) e morre no segundo. Salto 2 descoberto."
+    envia: pc > r1 > r2
+    rotulo: TTL=2
+    bloqueado: true
+    tabelas:
+      tr:
+        - [2, 100.64.10.1, 9 ms]
+  - texto: "**TTL=3**: chega ao destino, que responde normalmente. Fim do traceroute."
+    envia: pc > r1 > r2 > dst
+    rotulo: TTL=3
+    tipo: resposta
+    tabelas:
+      tr:
+        - [3, 8.8.8.8, 14 ms]
+  - texto: "Como ler na vida real: se a lista **para** num salto e depois só aparecem `*`, o problema está logo **depois do último que respondeu**. Se um único salto no meio mostra `*` e os seguintes respondem, ignore: é só um roteador que não responde a esse tipo de teste."
+    destaque: [pc]
+```
 
 ## Como age nos equipamentos?
 
@@ -57,6 +115,23 @@ Como ler:
  4    12 ms    11 ms    12 ms  187.x.x.x
  5    14 ms    14 ms    13 ms  8.8.8.8           ← destino
 ```
+
+```anatomia
+titulo: Lendo uma linha do tracert
+linhas:
+  - "[salto:3]  [t:12 ms]  [t:11 ms]  [t:13 ms]  [quem:100.64.10.1]"
+  - "[salto:4]     [falha:*]        [falha:*]        [falha:*]    Esgotado o tempo limite do pedido."
+grupos:
+  salto: Salto | A posição do roteador no caminho. O 1 é o seu gateway.
+  t: Três medições | Tempo de ida e volta até aquele salto. São 3 testes por salto.
+  quem: Quem respondeu | O IP (ou o nome) do roteador daquele salto.
+  falha: Sem resposta | Aquele salto não respondeu. Só é problema se **todos os seguintes** também ficarem assim.
+```
+
+> [!SITUACAO]
+> **"O sistema hospedado não abre só para uma filial."** O `tracert` a partir da filial vai até o salto 4, um IP do provedor dela, e depois só `*`. De outra filial, o mesmo destino responde normalmente.
+>
+> Conclusão: o caminho morre **dentro do provedor da filial**. Abra chamado com ele anexando o `tracert` completo, o horário e o IP de origem. Isso evita a resposta "do nosso lado está tudo ok".
 
 ## Problemas comuns
 

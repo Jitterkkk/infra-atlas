@@ -20,6 +20,9 @@ O **ping** envia pacotes **ICMP Echo Request** e espera **Echo Reply**. Ele resp
 
 O **ICMP** é o protocolo de "mensagens de controle" da camada 3. Além do ping, ele avisa erros como "destino inacessível" e "TTL expirado" (que o [[traceroute]] usa).
 
+> [!ANALOGIA]
+> O ping é **bater na porta e perguntar "tem alguém aí?"**. Se alguém responde, você sabe que a casa existe e quanto tempo a pessoa levou para atender. Se ninguém responde, pode ser que não tenha ninguém… ou que o **porteiro** (um firewall) não deixe você nem chegar na porta.
+
 ## Como funciona?
 
 ```texto
@@ -39,6 +42,60 @@ Mensagens que você vai ver:
 | Host de destino inacessível (vindo de um roteador) | Aquele roteador não sabe chegar lá |
 | TTL expirou em trânsito | Loop de roteamento |
 | Falha geral | Problema na placa/pilha de rede local |
+
+```cena
+titulo: O que cada resultado do ping quer dizer
+equipamentos:
+  - id: pc
+    tipo: pc
+    nome: PC
+    linhas: [192.168.1.20]
+    pos: [0, 0]
+  - id: rt
+    tipo: roteador
+    nome: Gateway
+    linhas: [192.168.1.1]
+    pos: [1, 0]
+  - id: net
+    tipo: internet
+    nome: Internet
+    pos: [2, 0]
+  - id: srv
+    tipo: servidor
+    nome: Servidor
+    linhas: [198.51.100.80]
+    pos: [3, 0]
+cabos: [pc - rt, rt - net, net - srv]
+passos:
+  - texto: O ping manda um **Echo Request** (ICMP tipo 8) e cronometra até chegar o **Echo Reply** (tipo 0).
+    destaque: [pc]
+  - texto: O pedido atravessa o caminho até o servidor.
+    envia: pc > rt > net > srv
+    rotulo: Echo Request
+    campos:
+      Protocolo: ICMP tipo 8
+      IP destino: 198.51.100.80
+      TTL inicial: 128 (Windows)
+  - texto: "O servidor responde. Resultado: `Resposta de 198.51.100.80: tempo=14ms TTL=54`. Tudo certo."
+    envia: srv > net > rt > pc
+    rotulo: Echo Reply
+    tipo: resposta
+    campos:
+      Protocolo: ICMP tipo 0
+      Tempo ida e volta: 14 ms
+  - texto: "Se o **firewall do servidor** bloqueia ICMP, o pedido chega e nada volta: **'Esgotado o tempo limite do pedido'**. Isso **não prova** que o servidor caiu. Na nuvem e em muitos servidores o ping vem bloqueado de propósito."
+    envia: pc > rt > net > srv
+    rotulo: Echo Request
+    tipo: erro
+    bloqueado: true
+  - texto: "Se o **gateway** não tem rota para o destino, é **ele** quem responde: **'Resposta de 192.168.1.1: Host de destino inacessível'**. Repare que quem respondeu foi o gateway, não o destino. Mensagem diferente, causa diferente."
+    envia: rt > pc
+    rotulo: Inacessível
+    tipo: erro
+    campos:
+      Respondido por: 192.168.1.1 (gateway)
+      Protocolo: ICMP tipo 3 (destino inacessível)
+```
 
 ## Como age nos equipamentos?
 
@@ -72,6 +129,30 @@ Ordem de testes para isolar onde está o problema:
 2. `ping <seu gateway>`: a rede local funciona?
 3. `ping 8.8.8.8`: a saída para a internet funciona?
 4. `ping google.com`: o [[dns]] funciona?
+
+```anatomia
+titulo: Lendo uma resposta do ping (Windows)
+linhas:
+  - "Resposta de [ip:8.8.8.8]: bytes=[tam:32] tempo=[ms:14ms] TTL=[ttl:117]"
+  - "Pacotes: Enviados = 4, Recebidos = 4, [perda:Perdidos = 0 (0% de perda)]"
+grupos:
+  ip: 'Quem respondeu | Tem que ser o IP que você pingou. Se for outro (o gateway, por exemplo), leia a mensagem: é um aviso de erro.'
+  tam: 'Tamanho | Bytes de dados do teste. Dá para aumentar com `-l` (ex.: testar MTU).'
+  ms: Latência | Tempo de ida e volta. Rede local abaixo de 1 ms, internet no Brasil entre 5 e 40 ms. Muita variação indica congestionamento ou Wi-Fi ruim.
+  ttl: TTL | Saltos que ainda restavam. Começa em 64 (Linux e equipamentos de rede) ou 128 (Windows), e cada roteador tira 1.
+  perda: Perda | Perda constante é problema. VoIP e vídeo sofrem já com 1%.
+```
+
+> [!SITUACAO]
+> **"A internet do cliente está lenta."** Deixe dois pings rodando lado a lado por alguns minutos:
+>
+> ```powershell
+> ping -t 192.168.1.1     # o gateway (rede local)
+> ping -t 8.8.8.8         # a internet
+> ```
+>
+> - Os **dois** oscilam (tempos de 1 ms pulando para 200 ms, perdas): o problema está **dentro** da rede. Wi-Fi ruim, cabo, switch, loop.
+> - Só o da **internet** oscila: rede local ok, o problema é o **link** ou o roteador saturado. Confira o consumo da WAN e acione o provedor com esses números.
 
 ## Problemas comuns
 

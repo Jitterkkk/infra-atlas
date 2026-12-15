@@ -26,6 +26,36 @@ O **modelo OSI** divide a comunicação em rede em 7 camadas, cada uma com uma r
 
 O modelo **TCP/IP**, que é o usado de verdade, junta tudo em 4 camadas: Acesso à rede (1+2), Internet (3), Transporte (4) e Aplicação (5+6+7). Mas todo mundo continua falando em "camada 2" e "camada 3" pelo OSI.
 
+```camadas
+titulo: As 7 camadas, de cima para baixo
+camadas:
+  - nome: 7 · Aplicação
+    itens: [HTTP, DNS, SSH, RDP, SNMP]
+    nota: O que o usuário usa. "O sistema não abre", "erro de login".
+  - nome: 6 · Apresentação
+    itens: [TLS/SSL, codificação]
+    nota: Criptografia e formato dos dados. Certificado vencido mora aqui.
+  - nome: 5 · Sessão
+    itens: [sessão, login]
+    nota: Abre, mantém e fecha conversas. Na prática, quase sempre tratada junto com a 7.
+  - nome: 4 · Transporte
+    itens: [TCP, UDP, portas]
+    nota: Qual serviço dentro da máquina. Porta bloqueada no [[firewall]] é problema daqui.
+  - nome: 3 · Rede
+    itens: [IP, ICMP, roteador]
+    nota: Endereço e caminho entre redes. Gateway errado, rota faltando.
+  - nome: 2 · Enlace
+    itens: [MAC, switch, VLAN, Wi-Fi]
+    nota: Entrega dentro da mesma rede. VLAN errada na porta, loop.
+  - nome: 1 · Física
+    itens: [cabo, fibra, conector, sinal]
+    nota: O meio físico. Cabo ruim, porta queimada, link apagado.
+rodape: "Na hora de investigar um problema, comece **por baixo**: Física, Enlace, Rede... A primeira camada que falha é onde está o defeito."
+```
+
+> [!ANALOGIA]
+> Pense numa **carta**. Você escreve o conteúdo (dados), põe num envelope com o nome do setor que vai ler (porta, camada 4), coloca dentro de outro envelope com o endereço completo (IP, camada 3), e cada transportadora no caminho coloca isso numa **malote com a etiqueta do próximo trecho** (MAC, camada 2). O caminhão e a estrada são a camada 1.
+
 ## Como funciona?
 
 Quando você envia algo, cada camada **embrulha** o dado da camada de cima (encapsulamento):
@@ -37,6 +67,18 @@ Quando você envia algo, cada camada **embrulha** o dado da camada de cima (enca
 5. **Física**: vira bits no cabo
 
 Do outro lado, cada camada desembrulha a sua parte e entrega para cima.
+
+```anatomia
+titulo: O que viaja no cabo é um pacote dentro do outro (encapsulamento)
+linhas:
+  - Quadro: "[c2:Ethernet (MACs)] [c3:IP (IPs)] [c4:TCP (portas)] [c7:GET /index.html] [c2:FCS]"
+grupos:
+  c2: Camada 2 | Cabeçalho com MAC de origem e destino, e um verificador de erros no fim (FCS). É trocado a cada roteador.
+  c3: Camada 3 | IP de origem e destino. Vai do começo ao fim do caminho.
+  c4: 'Camada 4 | Porta de origem e destino (ex.: 443). Diz qual programa recebe.'
+  c7: 'Dados | O conteúdo de verdade: o pedido da página, o arquivo, o e-mail.'
+rodape: "Cada equipamento lê só a parte que lhe interessa: o switch olha os MACs (azul), o roteador olha os IPs (laranja) e o firewall olha IPs e portas (verde)."
+```
 
 ## Como age nos equipamentos?
 
@@ -56,6 +98,17 @@ Use o OSI como **roteiro de diagnóstico, de baixo para cima**:
 5. **Aplicação**: o [[dns]] resolve? O serviço está rodando? Login funciona?
 
 Roteiro completo em [[diagnostico-sem-internet]].
+
+> [!SITUACAO]
+> **"O sistema não abre."** Em vez de chutar, suba as camadas:
+>
+> 1. **Física**: o link da placa está aceso? Cabo no lugar? No Wi-Fi, sinal bom?
+> 2. **Enlace**: pegou IP do [[dhcp]]? Se veio `169.254.x.x`, está na [[vlan]] errada ou sem DHCP.
+> 3. **Rede**: `ping <gateway>` responde? E `ping <ip-do-servidor>`?
+> 4. **Transporte**: `Test-NetConnection <servidor> -Port 443` dá `True`?
+> 5. **Aplicação**: o serviço responde? Outro usuário consegue? Certificado vencido?
+>
+> A primeira camada que falha é onde está o problema. Anote no chamado até onde funcionou: isso economiza muito tempo de quem pegar depois.
 
 ## Problemas comuns
 

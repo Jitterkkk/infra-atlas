@@ -16,6 +16,9 @@ O **gateway padrão** é o "portão de saída" da rede: o [[endereco-ip]] de um 
 
 Tecnicamente, é a **rota padrão** (`0.0.0.0/0`): "se não sei para onde vai, mando para ele".
 
+> [!ANALOGIA]
+> O gateway é a **portaria do prédio**. Para falar com o vizinho do mesmo andar, você bate na porta dele. Para mandar qualquer coisa para fora do prédio, você entrega na portaria, e ela se vira para levar. Se você anotou a portaria errada, nada sai do prédio, mas você continua falando com os vizinhos.
+
 ## Como funciona?
 
 1. O computador quer falar com `8.8.8.8`.
@@ -25,6 +28,59 @@ Tecnicamente, é a **rota padrão** (`0.0.0.0/0`): "se não sei para onde vai, m
 5. O gateway consulta a [[tabela-de-roteamento]], faz [[nat]] se for saída para a internet e encaminha.
 
 O IP de destino nunca muda no caminho (exceto no NAT); quem muda a cada salto é o MAC.
+
+```cena
+titulo: O PC entrega para o gateway tudo que não é da rede dele
+equipamentos:
+  - id: pc
+    tipo: pc
+    nome: PC
+    linhas: [192.168.1.20/24, GW 192.168.1.1]
+    pos: [0, 0]
+  - id: sw
+    tipo: switch
+    nome: Switch
+    pos: [1, 0]
+  - id: rt
+    tipo: roteador
+    nome: Gateway
+    linhas: [192.168.1.1]
+    pos: [2, 0]
+  - id: net
+    tipo: internet
+    nome: Internet
+    linhas: [8.8.8.8]
+    pos: [3, 0]
+cabos: [pc - sw, sw - rt, rt - net]
+areas:
+  - nome: Rede 192.168.1.0/24
+    itens: [pc, sw, rt]
+    cor: azul
+passos:
+  - texto: O PC tem IP, máscara e gateway configurados (normalmente vindos do [[dhcp]]). Ele quer acessar **8.8.8.8**, que é de outra rede.
+    destaque: [pc]
+  - texto: "Ele manda o pacote para o gateway. Repare: o **IP de destino continua 8.8.8.8**. Quem aponta para o roteador é o **MAC de destino** (descoberto via [[arp]])."
+    envia: pc > sw > rt
+    rotulo: Pacote
+    campos:
+      IP destino: 8.8.8.8
+      MAC destino: D4:CA:6D:11:22:33 (gateway)
+  - texto: O gateway encaminha o pacote para a internet.
+    envia: rt > net
+    rotulo: Pacote
+    destaque: [rt]
+  - texto: A resposta da internet chega no gateway, que entrega de volta ao PC.
+    envia: net > rt > sw > pc
+    rotulo: Resposta
+    tipo: resposta
+  - texto: "E se o gateway estiver **errado**, por exemplo **192.168.1.254**, um IP que ninguém tem? O PC pergunta o MAC do .254 e ninguém responde: nada sai da rede. Sintoma clássico: **a impressora funciona, a internet não**."
+    envia: pc > sw > rt
+    rotulo: "ARP: quem é .254?"
+    tipo: erro
+    bloqueado: true
+    atualiza:
+      pc: [192.168.1.20/24, GW 192.168.1.254 ✘]
+```
 
 ## Como age nos equipamentos?
 
@@ -62,6 +118,11 @@ ip default-gateway 192.168.99.1
 
 > [!DICA]
 > No diagnóstico, **pingar o gateway é sempre o primeiro teste**. Se o gateway não responde, o problema está na sua rede local (cabo, Wi-Fi, VLAN, IP). Se responde, o problema está dali para frente.
+
+> [!SITUACAO]
+> **"Coloquei IP fixo e fiquei sem internet."** O técnico copiou a configuração de outra filial: IP `192.168.1.40/24` com gateway `10.0.0.1`.
+>
+> O gateway **precisa estar na mesma rede do IP**. Para 192.168.1.40/24, ele só pode ser algo entre 192.168.1.1 e .254. O Windows até avisa, mas aceita. Confira com `ipconfig` e compare com uma máquina que funciona: o "Gateway Padrão" das duas tem que ser igual.
 
 ## Problemas comuns
 

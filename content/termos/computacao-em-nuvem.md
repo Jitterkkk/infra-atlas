@@ -22,6 +22,27 @@ Modelos de serviço:
 | **PaaS** (plataforma) | Aplicação e dados | Também o SO e o runtime | Banco gerenciado (RDS), App Service |
 | **SaaS** (software) | Só o uso e os dados | Tudo | Microsoft 365, Google Workspace |
 
+> [!ANALOGIA]
+> Pense em **carro**. Ter servidor próprio (on-premises) é ter **carro próprio**: você compra, paga seguro, troca pneu, faz tudo. **IaaS** é **alugar um carro**: você dirige e abastece, mas a manutenção é da locadora. **PaaS** é **carro com motorista**: você só diz para onde vai. **SaaS** é **chamar um táxi**: você só usa o serviço.
+
+```camadas
+titulo: Quem cuida de cada camada em cada modelo
+camadas:
+  - nome: Dados, usuários e acessos
+    itens: ["**IaaS · você**", "**PaaS · você**", "**SaaS · você**"]
+    nota: Sempre seus. Senha fraca, permissão demais e dado apagado são problema seu em qualquer modelo.
+  - nome: Aplicação
+    itens: ["**IaaS · você**", "**PaaS · você**", SaaS · provedor]
+  - nome: Sistema operacional e atualizações
+    itens: ["**IaaS · você**", PaaS · provedor, SaaS · provedor]
+    nota: Numa VM (IaaS), aplicar patch do Windows/Linux continua sendo trabalho seu.
+  - nome: Virtualização, servidores e rede física
+    itens: [IaaS · provedor, PaaS · provedor, SaaS · provedor]
+  - nome: Datacenter (energia, refrigeração, prédio)
+    itens: [IaaS · provedor, PaaS · provedor, SaaS · provedor]
+rodape: É o **modelo de responsabilidade compartilhada** (em destaque, o que fica com você). Quanto mais para a direita (SaaS), menos coisa fica com você, mas os dados e os acessos nunca saem da sua mão.
+```
+
 ## Como funciona?
 
 - **Região**: um conjunto de datacenters numa área geográfica. No Brasil: `sa-east-1` (AWS, São Paulo), *Brazil South* (Azure).
@@ -64,6 +85,16 @@ az account show --output table
 
 > [!ATENCAO]
 > Na nuvem, **tudo o que fica ligado cobra**: VM parada com disco, IP público sem uso, snapshots antigos, NAT Gateway. Antes de criar algo, confira a região e a conta certas.
+
+> [!SITUACAO]
+> **"A fatura da nuvem do cliente veio o dobro."** Os culpados mais comuns, nessa ordem:
+>
+> 1. **VM de teste esquecida ligada** (ou um tamanho maior que o necessário).
+> 2. **Discos e snapshots órfãos**: a VM foi apagada, mas o disco e os snapshots continuaram cobrando.
+> 3. **IP público reservado sem uso** (a AWS cobra por IP público).
+> 4. **Tráfego de saída**: backup ou réplica mandando dados para fora da nuvem.
+>
+> Use o **Cost Explorer** (AWS) ou o **Cost Management** (Azure), agrupe por serviço e por recurso, e crie **tags** por cliente/projeto para a próxima fatura já vir separada. Um **alerta de orçamento** evita a surpresa.
 
 ## Problemas comuns
 

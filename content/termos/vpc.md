@@ -19,6 +19,9 @@ Uma **VPC** (AWS, Google Cloud) ou **VNet** (Azure) é a rede isolada onde ficam
 - as **tabelas de rotas** de cada sub-rede ([[tabela-de-roteamento]])
 - as saídas: internet, outras VPCs, [[vpn]] para a empresa
 
+> [!ANALOGIA]
+> A VPC é um **condomínio fechado** que você aluga dentro de uma cidade enorme (a nuvem). As **sub-redes** são as quadras. A quadra **pública** tem portão para a rua (o Internet Gateway). A **privada** não tem portão de entrada: só sai por uma **portaria de saída** (o NAT Gateway), que deixa os moradores saírem e não deixa ninguém de fora entrar.
+
 ## Como funciona?
 
 | Componente | Equivalente físico | Função |
@@ -36,6 +39,75 @@ Uma **VPC** (AWS, Google Cloud) ou **VNet** (Azure) é a rede isolada onde ficam
 
 - **Pública**: a route table tem `0.0.0.0/0 → Internet Gateway`. VMs com IP público são acessíveis da internet (se o SG permitir).
 - **Privada**: `0.0.0.0/0 → NAT Gateway` (ou nenhuma saída). VMs saem para a internet, mas ninguém entra direto. Banco de dados e servidores internos ficam aqui.
+
+```cena
+titulo: Sub-rede pública x privada
+equipamentos:
+  - id: net
+    tipo: internet
+    nome: Internet
+    pos: [0, 0]
+  - id: igw
+    tipo: roteador
+    nome: Internet Gateway
+    pos: [1, 0]
+  - id: web
+    tipo: vm
+    nome: VM web
+    linhas: [10.20.1.10, IP público ✔]
+    pos: [2, 0]
+  - id: nat
+    tipo: roteador
+    nome: NAT Gateway
+    linhas: [na sub-rede pública]
+    pos: [1, 1]
+  - id: db
+    tipo: vm
+    nome: Banco de dados
+    linhas: [10.20.2.20, sem IP público]
+    pos: [2, 1]
+cabos: [net - igw, igw - web, web - db, db - nat, nat - igw]
+areas:
+  - nome: Pública 10.20.1.0/24
+    itens: [web]
+    cor: verde
+  - nome: Privada 10.20.2.0/24
+    itens: [db]
+    cor: roxo
+tabelas:
+  - id: rotas
+    titulo: Rota padrão (0.0.0.0/0) de cada sub-rede
+    colunas: [Sub-rede, Vai para]
+    linhas:
+      - [pública, Internet Gateway]
+      - [privada, NAT Gateway]
+passos:
+  - texto: A VPC é a sua rede privada na nuvem (10.20.0.0/16), dividida em sub-redes. O que faz uma sub-rede ser **pública** é a **tabela de rotas** dela apontar para o Internet Gateway.
+    destaque: [igw]
+  - texto: Um cliente acessa o site. Entra pelo Internet Gateway e chega na VM web, que tem IP público (e um [[security-group]] liberando a 443).
+    envia: net > igw > web
+    rotulo: HTTPS
+    campos:
+      Destino: IP público da VM web
+      Porta: 443
+  - texto: A VM web consulta o banco **pela rede interna** da VPC. O banco não tem IP público.
+    envia: web > db
+    rotulo: SQL
+    campos:
+      Origem: 10.20.1.10
+      Destino: 10.20.2.20:5432
+  - texto: Alguém tenta chegar no banco direto da internet. Não existe caminho de entrada para a sub-rede privada.
+    envia: net > igw > db
+    rotulo: "5432?"
+    tipo: erro
+    bloqueado: true
+  - texto: "Mas o banco precisa baixar atualizações. Ele sai pelo **NAT Gateway**: consegue **sair**, mas ninguém consegue **entrar** por ali."
+    envia: db > nat > igw > net
+    rotulo: Atualização
+    tipo: resposta
+    campos:
+      Rota usada: 0.0.0.0/0 → NAT Gateway
+```
 
 ## Como age nos equipamentos?
 
@@ -61,6 +133,14 @@ az network vnet subnet list --resource-group <rg> --vnet-name <vnet> --output ta
 
 > [!DICA]
 > Planeje um CIDR diferente para cada ambiente e cliente (ex.: `10.20.0.0/16` produção, `10.21.0.0/16` homologação) e anote aqui ou na página do cliente. Faixas repetidas impedem VPN e peering depois.
+
+> [!SITUACAO]
+> **"Criei a VM e ela não tem internet."** Siga o caminho do pacote:
+>
+> 1. Em qual **sub-rede** ela está? Veja a **tabela de rotas** dessa sub-rede: tem `0.0.0.0/0` apontando para o Internet Gateway (pública) ou para um NAT Gateway (privada)?
+> 2. Se é pública: a VM **tem IP público** (ou Elastic IP)? Sem ele, não sai mesmo com a rota certa.
+> 3. O [[security-group]] e a NACL permitem a **saída**?
+> 4. Na Azure, o equivalente é a VNet: confira a sub-rede, o NSG e se há IP público ou NAT Gateway associado.
 
 ## Problemas comuns
 

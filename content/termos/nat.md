@@ -20,6 +20,9 @@ relacionados: [endereco-ip, roteador, firewall, tcp-udp-portas, gateway]
 | **DNAT / port forward** | Entrada | Uma porta do IP público vai para um servidor interno |
 | **NAT 1:1** | Ambos | Um IP público inteiro mapeado para um IP privado |
 
+> [!ANALOGIA]
+> O NAT é a **recepcionista de uma empresa com um único telefone externo**. Todo mundo liga para fora pelo mesmo número. Ela anota quem pediu cada ligação e, quando o retorno chega, transfere para o ramal certo. Quem liga de fora sem dizer para quem é **não passa da recepção**, a não ser que exista uma regra combinada ("ligações sobre câmeras vão para o ramal 30"): isso é o **redirecionamento de porta**.
+
 ## Como funciona?
 
 Exemplo de saída (masquerade):
@@ -32,6 +35,89 @@ Exemplo de saída (masquerade):
 Como cada conexão usa uma porta diferente no IP público, milhares de máquinas compartilham um único IP. Isso é o **PAT** (NAT com sobrecarga de portas).
 
 No **port forward** é o contrário: quem vem da internet em `200.200.200.2:8443` é mandado para `192.168.10.20:443`.
+
+```cena
+titulo: Vários PCs, um IP público
+equipamentos:
+  - id: pca
+    tipo: pc
+    nome: PC A
+    linhas: [192.168.1.20]
+    pos: [0, 0]
+  - id: pcb
+    tipo: notebook
+    nome: Notebook B
+    linhas: [192.168.1.21]
+    pos: [0, 1]
+  - id: rt
+    tipo: roteador
+    nome: Roteador (NAT)
+    linhas: [LAN 192.168.1.1, WAN 203.0.113.10]
+    pos: [1, 0.5]
+  - id: net
+    tipo: internet
+    nome: Internet
+    pos: [2, 0.5]
+  - id: site
+    tipo: servidor
+    nome: Site
+    linhas: [198.51.100.80]
+    pos: [3, 0.5]
+cabos: [pca - rt, pcb - rt, rt - net, net - site]
+areas:
+  - nome: Rede interna (IPs privados)
+    itens: [pca, pcb]
+    cor: azul
+tabelas:
+  - id: nat
+    titulo: Tabela NAT do roteador
+    colunas: [Interno, Saiu como]
+passos:
+  - texto: Dois equipamentos da rede interna, com IPs **privados**, acessam o mesmo site. A internet não sabe chegar em 192.168.x.x, porque esses IPs se repetem em milhões de redes.
+    destaque: [pca, pcb]
+  - texto: O PC A manda o pedido com o IP privado dele como origem.
+    envia: pca > rt
+    rotulo: Pedido
+    campos:
+      IP origem: 192.168.1.20
+      Porta origem: 51544
+      IP destino: 198.51.100.80
+      Porta destino: 443
+  - texto: Na saída, o roteador **troca a origem** pelo IP **público** dele e anota a troca na tabela NAT.
+    envia: rt > net > site
+    rotulo: Pedido
+    destaque: [rt]
+    campos:
+      IP origem: 203.0.113.10
+      Porta origem: 40001
+      IP destino: 198.51.100.80
+      Porta destino: 443
+    muda: [IP origem, Porta origem]
+    tabelas:
+      nat:
+        - ["192.168.1.20:51544", "203.0.113.10:40001"]
+  - texto: O notebook B acessa ao mesmo tempo e sai com o **mesmo IP público**. O que diferencia as duas conexões é a **porta** que o roteador escolheu.
+    envia: pcb > rt > net > site
+    rotulo: Pedido
+    campos:
+      IP origem (depois do NAT): 203.0.113.10
+      Porta origem: 40002
+    tabelas:
+      nat:
+        - ["192.168.1.21:51544", "203.0.113.10:40002"]
+  - texto: A resposta do site chega para **203.0.113.10:40001**. O roteador consulta a tabela, vê que é do PC A e desfaz a troca.
+    envia: site > net > rt > pca
+    rotulo: Resposta
+    tipo: resposta
+    campos:
+      Chegou para: "203.0.113.10:40001"
+      Entregue a: "192.168.1.20:51544"
+  - texto: "Alguém na internet tenta **iniciar** uma conexão para dentro. Não há linha na tabela NAT, então o roteador não sabe para quem é, e descarta. Para publicar um serviço interno é preciso um **redirecionamento de porta** (dst-nat / port forward)."
+    envia: net > rt
+    rotulo: Nova conexão
+    tipo: erro
+    bloqueado: true
+```
 
 ## Como age nos equipamentos?
 
@@ -72,6 +158,15 @@ show ip nat translations
 
 > [!PERIGO]
 > Nunca faça port forward de [[rdp]] (3389), Winbox (8291) ou [[ssh]] aberto para a internet inteira. São os serviços mais atacados. Use [[vpn]] ou limite a origem no firewall.
+
+> [!SITUACAO]
+> **"O cliente quer acessar o gravador das câmeras de fora."** O gravador está em `192.168.1.30`, porta `80`. A ideia seria um redirecionamento:
+>
+> ```routeros
+> /ip firewall nat add chain=dstnat in-interface=ether1 protocol=tcp dst-port=8080 action=dst-nat to-addresses=192.168.1.30 to-ports=80
+> ```
+>
+> Antes, confira o IP da WAN em `/ip address print`. Se for `100.64.x.x` a `100.127.x.x`, o provedor usa **CGNAT**: o seu roteador não tem IP público, e nenhum redirecionamento vai funcionar. Saídas: pedir IP público ao provedor ou usar [[vpn]]. E nunca publique RDP ou a interface do roteador assim.
 
 ## Problemas comuns
 

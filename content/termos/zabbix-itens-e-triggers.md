@@ -15,6 +15,23 @@ relacionados: [zabbix, snmp, tratar-alerta-zabbix, adicionar-host-zabbix]
 - **Item**: uma métrica coletada periodicamente. Tem uma **chave** (key), um intervalo e um tipo (agent, SNMP, ICMP...).
 - **Trigger**: uma expressão lógica sobre um ou mais itens. Quando fica verdadeira, abre um **problema** com uma **severidade**.
 
+> [!ANALOGIA]
+> O **item** é o **termômetro**: ele só mede. A **trigger** é a regra do médico: "febre acima de 38 °C por mais de 1 hora, chame o plantão". O termômetro não sabe o que é febre, quem decide é a regra. Uma regra mal feita ("qualquer 37,5 °C chama o médico") acorda todo mundo à toa.
+
+```anatomia
+titulo: Desmontando uma expressão de trigger
+linhas:
+  - "[fn:avg]([host:/SRV-WEB01]/[key:system.cpu.util],[per:5m]) [cmp:>] [lim:90]"
+grupos:
+  fn: Função | Como olhar os valores. **last** = o último, **avg** = a média, **min** = o menor, **nodata** = parou de chegar dado.
+  host: Host | De qual equipamento.
+  key: Chave do item | Qual item (o nome técnico da coleta).
+  per: Período | A janela de tempo analisada. 5m = últimos 5 minutos.
+  cmp: Comparação | >, <, =, <> (diferente).
+  lim: Limite | O valor que transforma a medida em problema.
+rodape: 'Lendo em português: **"a média de CPU do SRV-WEB01 nos últimos 5 minutos passou de 90%"**.'
+```
+
 ## Como funciona?
 
 ### Chaves de item comuns
@@ -61,6 +78,68 @@ last(/SRV-FS01/vfs.fs.size[C:,pused])>{$VFS.FS.PUSED.MAX.CRIT}   usando macro
 - **Dependências**: se o switch caiu, não alerte cada servidor atrás dele, só o switch.
 - **Manutenção**: janela programada em que os problemas não notificam.
 
+```cena
+titulo: Por que usar média e não o último valor
+equipamentos:
+  - id: srv
+    tipo: servidor
+    nome: SRV-WEB01
+    linhas: [agente]
+    pos: [0, 0]
+  - id: zbx
+    tipo: monitor
+    nome: Zabbix
+    linhas: [Trigger OK]
+    pos: [1, 0]
+  - id: tec
+    tipo: celular
+    nome: Plantão
+    pos: [2, 0]
+cabos: [srv - zbx, zbx ~ tec]
+tabelas:
+  - id: val
+    titulo: Valores de system.cpu.util
+    colunas: [Hora, CPU, Média 5 min]
+passos:
+  - texto: "O item `system.cpu.util` é coletado a cada minuto. A trigger é: **média dos últimos 5 minutos > 90**."
+    destaque: [zbx]
+    tabelas:
+      val:
+        - ["10:00", 40%, 40%]
+  - texto: "Às 10:01 a CPU dá um **pico** de 95% (alguém abriu um relatório pesado). Com `last() > 90`, isso já seria alerta. Com a média, ainda está longe: **nada dispara**. É assim que se evita alarme falso."
+    envia: srv > zbx
+    rotulo: 95%
+    tabelas:
+      val:
+        - ["10:01", 95%, 68%]
+  - texto: Mas a CPU continua alta minuto após minuto. A média vai subindo...
+    envia: srv > zbx
+    rotulo: 97%
+    tabelas:
+      val:
+        - ["10:02", 96%, 77%]
+        - ["10:03", 97%, 82%]
+        - ["10:04", 98%, 85%]
+  - texto: "Às 10:05 a média dos últimos 5 minutos chega a **97%**. Agora é um problema de verdade: a trigger dispara e o plantão é avisado."
+    envia: zbx > tec
+    rotulo: PROBLEMA
+    tipo: erro
+    atualiza:
+      zbx: [Trigger PROBLEMA ✘]
+    tabelas:
+      val:
+        - ["10:05", 99%, 97%]
+  - texto: O processo travado é finalizado e a CPU volta ao normal. Quando a média cai abaixo de 90, o problema é **resolvido** sozinho e o plantão recebe o aviso de recuperação.
+    envia: zbx > tec
+    rotulo: RESOLVIDO
+    tipo: resposta
+    atualiza:
+      zbx: [Trigger OK]
+    tabelas:
+      val:
+        - ["10:12", 20%, 22%]
+```
+
 ## Como age nos equipamentos?
 
 - **Templates** trazem dezenas de itens e triggers prontos por tipo de equipamento.
@@ -78,6 +157,13 @@ zabbix_get -s 10.0.0.5 -k 'vfs.fs.size[/,pused]'
 ```
 
 - **Entender por que uma trigger disparou**: no problema, clique no nome da trigger → veja a expressão e o valor do item no momento.
+
+> [!SITUACAO]
+> **"Essa trigger fica piscando: dispara e resolve dez vezes por hora."** O valor está oscilando em cima do limite. Três jeitos de acalmar:
+>
+> 1. **Janela maior**: troque `last()` por `avg(...,5m)` ou `min(...,5m)` ("ficou acima do limite o tempo **todo** nos últimos 5 minutos").
+> 2. **Histerese**: use uma *recovery expression* diferente. Dispara acima de 90, só resolve abaixo de 80.
+> 3. **Rever o limite**: se o servidor vive em 92% e ninguém reclama, o problema é o limite, não o servidor. Ajuste a **macro** do template naquele host (ex.: `{$CPU.UTIL.CRIT}`) em vez de mexer no template de todos.
 
 ## Problemas comuns
 

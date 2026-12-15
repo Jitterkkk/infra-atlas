@@ -27,6 +27,22 @@ Padrões de fábrica: IP `192.168.88.1`, usuário `admin`. Equipamentos mais nov
 
 Versões: **v6** (antiga, ainda muito comum em campo) e **v7** (atual: WireGuard, roteamento reescrito). Comandos de roteamento dinâmico mudaram bastante entre elas.
 
+```anatomia
+titulo: Desmontando um comando do RouterOS
+linhas:
+  - "[menu:/ip address] [acao:add] [param:address=192.168.1.1/24 interface=ether2 comment=LAN]"
+  - "[menu:/ip firewall filter] [acao:print] [param:where chain=input]"
+  - "[menu:/interface] [acao:disable] [param:ether5]"
+grupos:
+  menu: Menu | O caminho de "pastas", igual ao Winbox (IP → Addresses). Você também pode entrar no menu (`/ip address`) e digitar só o resto.
+  acao: 'Ação | O que fazer: print (listar), add (criar), set (alterar), remove, enable, disable, export.'
+  param: Parâmetros | Sempre no formato nome=valor. Aperte **Tab** para completar e **?** para ver as opções.
+rodape: O `/export` mostra a configuração inteira em forma de comandos. É o melhor jeito de comparar dois roteadores ou guardar um backup legível.
+```
+
+> [!ANALOGIA]
+> O RouterOS é organizado como as **pastas do Windows Explorer**. `/ip/address` é uma pasta, e dentro dela você lista (`print`), cria (`add`), muda (`set`) e apaga (`remove`) itens. O Winbox é o mesmo Explorer, só que com janelas: cada menu do terminal é um botão no Winbox.
+
 ## Como funciona?
 
 Tudo é organizado em **menus hierárquicos**, e o terminal e o Winbox mostram a mesma estrutura:
@@ -53,6 +69,54 @@ Verbos em todo menu: `print`, `add`, `set`, `remove`, `enable`, `disable`, e `fi
 `Tab` completa comandos e `?` mostra a ajuda de onde você está.
 
 **Safe Mode**: com ele ligado (Ctrl+X no terminal, botão *Safe Mode* no Winbox), se a conexão cair, **tudo o que você fez é desfeito**. Use sempre que mexer em firewall, IP, bridge ou VLAN remotamente.
+
+Antes de mexer num MikroTik remoto, conheça o **Safe Mode**. Ele salva o dia quando uma mudança corta o seu próprio acesso:
+
+```cena
+titulo: Safe Mode, o cinto de segurança do acesso remoto
+equipamentos:
+  - id: nb
+    tipo: notebook
+    nome: Você (Winbox)
+    pos: [0, 0]
+  - id: net
+    tipo: internet
+    nome: Internet / VPN
+    pos: [1, 0]
+  - id: rt
+    tipo: roteador
+    nome: MikroTik do cliente
+    linhas: [Safe Mode desligado]
+    pos: [2, 0]
+  - id: lan
+    tipo: switch
+    nome: Rede do cliente
+    pos: [3, 0]
+cabos: [nb - net, net - rt, rt - lan]
+passos:
+  - texto: Você está acessando o roteador do cliente de longe. Qualquer regra errada de firewall ou mudança de IP pode **cortar a sua própria conexão**, e aí só indo até lá.
+    destaque: [rt]
+  - texto: "Antes de mexer, ative o **Safe Mode**: botão *Safe Mode* no Winbox ou **Ctrl+X** no terminal."
+    envia: nb > net > rt
+    rotulo: Ctrl+X
+    atualiza:
+      rt: [Safe Mode LIGADO]
+  - texto: Você aplica uma regra de firewall que, sem querer, bloqueia o próprio acesso de gerência. A conexão cai na hora.
+    envia: nb > net > rt
+    rotulo: Winbox
+    tipo: erro
+    bloqueado: true
+  - texto: "Como você estava em Safe Mode, o roteador percebe que a sessão caiu e **desfaz sozinho** tudo o que foi feito nela. Alguns instantes depois, o acesso volta."
+    destaque: [rt]
+    atualiza:
+      rt: [mudanças desfeitas ✔]
+  - texto: Você reconecta e encontra o roteador como estava antes. Quando terminar e testar, desative o Safe Mode para **confirmar** as mudanças.
+    envia: nb > net > rt
+    rotulo: Winbox
+    tipo: resposta
+    atualiza:
+      rt: [Safe Mode desligado]
+```
 
 ## Como age nos equipamentos?
 
@@ -95,6 +159,15 @@ Atualizar (fora do horário de pico, com backup feito):
 ```
 
 Procedimentos: [[primeiro-acesso-mikrotik]], [[configuracao-basica-roteador]], [[backup-configuracao-roteador]].
+
+> [!SITUACAO]
+> **"Mudei o IP da LAN e perdi o acesso ao MikroTik."** Você está no cliente, com o notebook no cabo:
+>
+> 1. Abra o Winbox e vá na aba **Neighbors**. O roteador aparece pelo **MAC**, mesmo com IP diferente do seu.
+> 2. Clique no MAC (não no IP) e conecte. O acesso por MAC funciona na camada 2, sem depender de IP.
+> 3. Corrija o IP em **IP → Addresses** ou coloque um IP da nova faixa no seu notebook.
+>
+> Se nem o Neighbors mostra o roteador, confira se o cabo está numa porta da bridge LAN, e não na ether1 (WAN).
 
 ## Problemas comuns
 

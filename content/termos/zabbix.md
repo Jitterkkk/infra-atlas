@@ -24,6 +24,9 @@ Componentes:
 | **Zabbix agent / agent 2** | Programa instalado nos servidores para coletar dados locais |
 | **[[zabbix-proxy]]** | Coleta dados numa rede remota (ex.: no cliente) e repassa ao server |
 
+> [!ANALOGIA]
+> O Zabbix é o **plantão de uma UTI**. Cada paciente (host) tem sensores medindo sinais vitais de minuto em minuto (os **itens**). Cada sinal tem limites definidos (as **triggers**). Quando algo sai da faixa, toca o alarme e a enfermeira de plantão é chamada (a **ação** de alerta). E o prontuário guarda o histórico de tudo (os **gráficos**).
+
 ## Como funciona?
 
 Conceitos principais (detalhes em [[zabbix-itens-e-triggers]]):
@@ -45,6 +48,58 @@ Formas de coleta:
 | [[snmp]] | UDP 161 no equipamento | Switches, roteadores, nobreaks |
 | ICMP ([[ping-icmp]]) | — | Disponibilidade e latência |
 | HTTP / web scenario | 80/443 | Sites e APIs |
+
+```cena
+titulo: Do dado coletado ao alerta no seu celular
+equipamentos:
+  - id: srv
+    tipo: servidor
+    nome: Servidor Windows
+    linhas: [Zabbix agent]
+    pos: [0, 0]
+  - id: sw
+    tipo: switch
+    nome: Switch
+    linhas: [SNMP]
+    pos: [0, 1]
+  - id: zbx
+    tipo: monitor
+    nome: Zabbix server
+    linhas: [porta 10051]
+    pos: [1, 0.5]
+  - id: db
+    tipo: servidor
+    nome: Banco de dados
+    linhas: [histórico]
+    pos: [2, 0]
+  - id: tec
+    tipo: celular
+    nome: Você (plantão)
+    pos: [2, 1]
+cabos: [srv - zbx, sw - zbx, zbx - db, zbx ~ tec]
+passos:
+  - texto: O Zabbix server pergunta ao **agente** instalado no servidor (porta 10050) o uso de CPU, disco, memória, serviços...
+    envia: zbx > srv
+    rotulo: CPU?
+    campos:
+      Item: system.cpu.util
+      Porta: 10050/TCP
+  - texto: O agente responde com o valor.
+    envia: srv > zbx
+    rotulo: 94%
+    tipo: resposta
+  - texto: Equipamentos de rede não têm agente. Eles são consultados por [[snmp]].
+    envia: zbx > sw
+    rotulo: SNMP GET
+  - texto: Tudo é gravado no **banco de dados**. É esse histórico que vira gráfico e permite comparar com a semana passada.
+    envia: zbx > db
+    rotulo: Grava
+  - texto: "Uma **trigger** compara os valores com a regra (ex.: CPU acima de 90% por 5 minutos). Disparou: vira **problema** no painel, e uma **ação** manda o alerta (e-mail, Telegram, Teams)."
+    envia: zbx > tec
+    rotulo: PROBLEMA
+    tipo: erro
+    destaque: [srv]
+```
 
 ## Como age nos equipamentos?
 
@@ -94,6 +149,15 @@ Test-NetConnection <ip-do-proxy> -Port 10051
 ```
 
 Procedimentos: [[acessar-zabbix-de-cliente]], [[tratar-alerta-zabbix]], [[adicionar-host-zabbix]].
+
+> [!SITUACAO]
+> **"Às 3h da manhã, todos os hosts de um cliente ficaram vermelhos ao mesmo tempo."** Não são 40 problemas, é **um**. Quando tudo de um lugar cai junto, o que caiu foi o caminho até lá:
+>
+> 1. O [[zabbix-proxy]] desse cliente está respondendo? (*Administration → Proxies*, coluna **Last seen**.)
+> 2. O link do cliente caiu? Um ping no IP público dele resolve a dúvida.
+> 3. Faltou energia no cliente?
+>
+> Para os próximos, configure **dependências** de trigger: se o link cair, o Zabbix mostra só o problema do link, não os 40.
 
 ## Problemas comuns
 

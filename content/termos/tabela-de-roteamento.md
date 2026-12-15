@@ -28,6 +28,9 @@ Tipos de rota:
 | Dinâmica | Aprendida por protocolo (OSPF, BGP) | Rotas trocadas entre roteadores |
 | Padrão | `0.0.0.0/0`, "todo o resto" | Para o [[gateway]] do provedor |
 
+> [!ANALOGIA]
+> A tabela de rotas é o conjunto de **placas num cruzamento**: "Centro: à direita", "Filial: pegue o túnel", "Outras direções: siga em frente". A placa mais **específica** sempre ganha da genérica, e a "outras direções" é a **rota padrão** (0.0.0.0/0).
+
 ## Como funciona?
 
 Para cada pacote, o equipamento escolhe a rota **mais específica** que combina com o destino (*longest prefix match*):
@@ -41,6 +44,61 @@ Para cada pacote, o equipamento escolhe a rota **mais específica** que combina 
 Pacote para `10.20.5.9` → vai pela `/24` (mais específica). Para `10.20.9.9` → `/16`. Para `8.8.8.8` → rota padrão.
 
 Se houver duas rotas iguais, ganha a de menor **distância administrativa** (no Cisco: conectada 0, estática 1, OSPF 110) e depois a de menor métrica.
+
+```cena
+titulo: A rota mais específica vence
+equipamentos:
+  - id: pc
+    tipo: pc
+    nome: PC
+    linhas: [192.168.1.20]
+    pos: [0, 0]
+  - id: rt
+    tipo: roteador
+    nome: Roteador matriz
+    pos: [1, 0]
+  - id: fil
+    tipo: roteador
+    nome: Filial
+    linhas: [10.20.0.0/16]
+    pos: [2, 0]
+  - id: net
+    tipo: internet
+    nome: Provedor
+    pos: [2, 1]
+cabos: [pc - rt (ether2), rt = fil (túnel VPN), rt - net (ether1)]
+tabelas:
+  - id: rotas
+    titulo: Rotas do roteador da matriz
+    colunas: [Destino, Vai por]
+    linhas:
+      - [192.168.1.0/24, direto (ether2)]
+      - [10.20.0.0/16, túnel VPN]
+      - [0.0.0.0/0, provedor (ether1)]
+passos:
+  - texto: O roteador da matriz recebe pacotes do PC. Para cada um, procura a rota **mais específica** que combina com o IP de destino.
+    destaque: [rt]
+  - texto: "Destino **10.20.5.10**: combina com **10.20.0.0/16** e também com **0.0.0.0/0** (que combina com tudo). Vence a mais específica, a /16. O pacote vai pelo túnel para a filial."
+    envia: pc > rt > fil
+    rotulo: 10.20.5.10
+    campos:
+      IP destino: 10.20.5.10
+      Rota escolhida: 10.20.0.0/16 → túnel
+  - texto: "Destino **8.8.8.8**: nenhuma rota específica combina, então cai na **rota padrão** e vai para o provedor."
+    envia: pc > rt > net
+    rotulo: 8.8.8.8
+    campos:
+      IP destino: 8.8.8.8
+      Rota escolhida: 0.0.0.0/0 → provedor
+  - texto: "Agora a VPN caiu e a rota da filial ficou **inativa**. O pacote para 10.20.5.10 cai na rota padrão, vai para a internet e se perde lá. É por isso que, com a VPN fora, o traceroute para a filial mostra o caminho saindo pelo provedor."
+    envia: pc > rt > net
+    rotulo: 10.20.5.10
+    tipo: erro
+    bloqueado: true
+    tabelas:
+      rotas:
+        - [10.20.0.0/16, inativa (túnel caiu)]
+```
 
 ## Como age nos equipamentos?
 
@@ -79,6 +137,24 @@ show ip route
 show ip route 10.20.5.9
 ip route 10.20.0.0 255.255.0.0 192.168.1.254
 ```
+
+```anatomia
+titulo: Lendo a tabela de rotas (ip route, no Linux)
+linhas:
+  - "[dst:default] via [gw:192.168.1.1] dev [if:eth0]"
+  - "[dst:192.168.1.0/24] dev [if:eth0] proto kernel scope link src 192.168.1.20"
+  - "[dst:10.20.0.0/16] via [gw:192.168.1.254] dev [if:eth0]"
+grupos:
+  dst: Destino | Para qual rede vale a rota. **default** é o mesmo que 0.0.0.0/0, "qualquer outra coisa".
+  gw: Próximo salto | Para quem entregar. Rota sem "via" é uma rede ligada direto, entrega sem roteador.
+  if: Interface | Por qual placa o pacote sai.
+rodape: No Windows a informação é a mesma no `route print`, só que em colunas (Destino de rede, Máscara, Gateway, Interface, Métrica).
+```
+
+> [!SITUACAO]
+> **"A matriz acessa a filial, mas a filial não acessa a matriz."** Rota só de ida: a matriz tem rota para `10.20.0.0/16`, mas o roteador da filial não tem rota de volta para `192.168.1.0/24` (ou ela aponta para o lugar errado).
+>
+> Regra de ouro: **todo pacote precisa de rota nos dois sentidos**. Confira a tabela dos dois lados (`/ip route print` no MikroTik, `show ip route` no Cisco) e faça um `traceroute` de cada ponta.
 
 ## Problemas comuns
 

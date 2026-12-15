@@ -23,6 +23,9 @@ Tipos que você vai encontrar:
 | Camada 3 (L3) | Tudo do L2 + roteamento entre VLANs |
 | PoE | Alimenta APs, câmeras e telefones pelo cabo de rede |
 
+> [!ANALOGIA]
+> O switch é o **porteiro de um condomínio novo** que ainda não conhece os moradores. Na primeira encomenda para alguém desconhecido, ele interfona para **todos** os apartamentos. Quando o morador atende, ele anota "fulano, apartamento 2". Da próxima vez, entrega direto, sem incomodar ninguém.
+
 ## Como funciona?
 
 1. **Aprende**: anota em qual porta viu cada MAC de origem (tabela MAC).
@@ -34,6 +37,70 @@ Recursos importantes:
 - **STP (Spanning Tree)**: detecta caminhos redundantes e bloqueia um deles para não formar **loop**. Um loop sem STP derruba a rede inteira (tempestade de broadcast).
 - **LACP / port-channel**: junta várias portas numa só, para mais banda e redundância.
 - **Port security / BPDU guard**: protegem contra equipamentos não autorizados e loops em portas de usuário.
+
+```cena
+titulo: O switch aprendendo onde está cada MAC
+equipamentos:
+  - id: pca
+    tipo: pc
+    nome: PC A
+    linhas: [MAC …:2B:3C]
+    pos: [0, 0]
+  - id: sw
+    tipo: switch
+    nome: Switch
+    pos: [1, 0.5]
+  - id: pcb
+    tipo: pc
+    nome: PC B
+    linhas: [MAC …:5E:6F]
+    pos: [2, 0]
+  - id: nb
+    tipo: notebook
+    nome: Notebook
+    linhas: [MAC …:20:30]
+    pos: [0, 1]
+  - id: imp
+    tipo: impressora
+    nome: Impressora
+    linhas: [MAC …:7D:21]
+    pos: [2, 1]
+cabos: [pca - sw (porta 1), sw - pcb (porta 2), nb - sw (porta 3), sw - imp (porta 4)]
+tabelas:
+  - id: mac
+    titulo: Tabela MAC do switch
+    colunas: [MAC, Porta]
+passos:
+  - texto: O switch acabou de ligar. A **tabela MAC** está vazia, ele não sabe quem está em cada porta.
+    destaque: [sw]
+  - texto: "O PC A manda um quadro para o PC B. O switch olha o **MAC de origem** e aprende: o A está na porta 1. Como ainda não sabe onde está o B, ele **inunda**: copia o quadro para todas as outras portas."
+    envia: [pca > sw > pcb, pca > sw > nb, pca > sw > imp]
+    rotulo: Para o B
+    tipo: broadcast
+    campos:
+      MAC origem: 3C:52:82:1A:2B:3C (A)
+      MAC destino: 3C:52:82:4D:5E:6F (B)
+      O switch faz: aprende o A, inunda
+    tabelas:
+      mac:
+        - ["…:2B:3C (PC A)", 1]
+  - texto: O PC B responde. O switch aprende que o B está na porta 2 e, como já sabe onde está o A, entrega **só na porta 1**.
+    envia: pcb > sw > pca
+    rotulo: Resposta
+    tipo: resposta
+    campos:
+      MAC origem: 3C:52:82:4D:5E:6F (B)
+      MAC destino: 3C:52:82:1A:2B:3C (A)
+      O switch faz: aprende o B, entrega direto
+    tabelas:
+      mac:
+        - ["…:5E:6F (PC B)", 2]
+  - texto: A partir de agora, A e B conversam só entre as portas 1 e 2. O notebook e a impressora não recebem nada dessa conversa. É isso que deixa o switch muito mais eficiente que um hub (que repetia tudo para todos).
+    envia: pca > sw > pcb
+    rotulo: Dados
+  - texto: "Se um MAC aparece **pulando** entre portas o tempo todo (o switch reaprende sem parar), é sinal de **loop**: o mesmo quadro está dando voltas na rede. No Cisco isso aparece no log como *MAC flapping*."
+    destaque: [sw]
+```
 
 ## Como age nos equipamentos?
 
@@ -70,6 +137,14 @@ end
 
 > [!DICA]
 > `show cdp neighbors` / `show lldp neighbors` mostra o que está ligado em cada porta (outro switch, AP, telefone) com nome e porta do outro lado. É o jeito mais rápido de desenhar a topologia.
+
+> [!SITUACAO]
+> **"A rede inteira parou de uma vez e as luzes do switch piscam sem parar."** Clássico de **loop**: alguém ligou as duas pontas de um mesmo cabo no switch, ou ligou dois cabos entre os mesmos dois switches, e o STP não estava ativo.
+>
+> 1. Olhe o que mudou: tomada nova, mesa trocada, um switch de mesa recém-colocado.
+> 2. Desconecte cabos suspeitos um por um até as luzes acalmarem.
+> 3. No Cisco, `show logging` mostra `%SW_MATM-4-MACFLAP_NOTIF` com as portas envolvidas.
+> 4. Prevenção: STP ligado em todos os switches e **BPDU Guard** nas portas de usuário.
 
 ## Problemas comuns
 
