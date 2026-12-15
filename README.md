@@ -179,6 +179,13 @@ O GitHub Actions roda a mesma validação a cada push.
 
 A aba **Desafios** (`#/d`) tem provas curtas divididas em 5 níveis. Para passar num desafio é preciso tirar **70%** ou mais. Quando você passa em todos os desafios de um nível, o próximo destrava. O resultado fica salvo no navegador, com a melhor nota e a data da aprovação. O **treino rápido** sorteia 10 questões dos níveis já destravados e não conta para destravar nada.
 
+**Guardar o progresso.** No fim da aba Desafios, o painel **Seu progresso** tem:
+
+- **Exportar progresso**: baixa `infra-atlas-progresso-AAAA-MM-DD.json` com os resultados dos desafios (nota, tentativas, data da aprovação), as páginas lidas, os favoritos e as checklists marcadas.
+- **Importar arquivo**: lê esse arquivo em outro navegador ou computador. Não apaga nada: junta com o que já está lá, fica com a melhor nota de cada desafio e com a data da primeira aprovação.
+
+Guarde o arquivo fora do navegador (OneDrive, Google Drive, pendrive). Ele não vai para o Git: é progresso pessoal, não conteúdo.
+
 | Nível | Nome | O que cobra |
 |---|---|---|
 | 1 | Fundamentos | IP, máscara, gateway, DNS, DHCP, portas, equipamentos |

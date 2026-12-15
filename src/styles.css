@@ -2392,10 +2392,66 @@ a.trilha-corpo:hover {
 .cartao-desafio.bloqueado .cartao-faixa {
   background: var(--border-forte);
 }
-.desafios-rodape {
-  margin-top: 30px;
+/* guardar o progresso num arquivo */
+.painel-backup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 24px;
+  align-items: center;
+  margin-top: 34px;
+}
+.painel-backup h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+.backup-texto p {
+  margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.backup-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.backup-aviso {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 2px 0 0;
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.backup-aviso .icone {
+  flex: none;
+  margin-top: 3px;
+}
+.backup-aviso.ok {
+  background: color-mix(in srgb, #16a34a 12%, transparent);
+  color: var(--text);
+}
+.backup-aviso.ok .icone {
+  color: #16a34a;
+}
+.backup-aviso.erro {
+  background: color-mix(in srgb, #dc2626 12%, transparent);
+  color: var(--text);
+}
+.backup-aviso.erro .icone {
+  color: #dc2626;
+}
+@media (max-width: 720px) {
+  .painel-backup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .backup-acoes {
+    justify-content: flex-start;
+  }
 }
 
 /* antes de começar */

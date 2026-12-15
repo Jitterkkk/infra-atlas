@@ -58,5 +58,6 @@ Provas por nível que testam o conteúdo do Atlas. Níveis: 1 Fundamentos, 2 Sup
 - `src/lib/markdown.ts` renderiza (marked + DOMPurify), `[[wikilinks]]`, callouts `> [!DICA]`, os blocos visuais (`cena`, `anatomia`, `camadas`) e divide por seções `##`.
 - `src/lib/visuais.ts` lê e valida os blocos visuais (usado pelo app e pelo `npm run check`; sem imports relativos, o Node roda o .ts direto). `src/components/Cena.tsx` desenha e anima a cena.
 - `src/lib/desafios.ts` lê, valida e corrige as questões (usado pelo app e pelo `npm run check`, sem imports relativos). `src/pages/Desafios.tsx` tem a lista, as regras de nível e o "Teste-se"; `src/pages/Desafio.tsx` aplica a prova. Resultados ficam em `localStorage` (`atlas:desafios`).
+- `src/lib/backup.ts` exporta e importa o progresso (desafios, lidos, favoritos, checklists) num `.json` com `formato: infra-atlas-progresso` e `versao`. A importação valida tudo e junta sem apagar (melhor nota, primeira aprovação). Se mudar o formato dos dados guardados, suba `VERSAO` e mantenha a leitura dos arquivos antigos.
 - `src/lib/search.ts` usa MiniSearch (sem acento, fuzzy). `src/lib/storage.ts` guarda favoritos/progresso/checklists no localStorage.
 - Rotas por hash (`#/t/<id>`, `#/m/<id>`, `#/glossario`, `#/grafo`, `#/d`, `#/d/<id>`, `#/d/treino`) para funcionar em hospedagem estática.

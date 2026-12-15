@@ -13,3 +13,6 @@ content/_local/
 .idea/
 .DS_Store
 Thumbs.db
+
+# progresso pessoal exportado pela aba Desafios
+infra-atlas-progresso-*.json

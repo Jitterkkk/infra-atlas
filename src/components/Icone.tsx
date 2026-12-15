@@ -74,6 +74,8 @@ const CAMINHOS: Record<string, React.ReactNode> = {
   raio: <path d="M13 2 4.5 13.5H12L11 22l8.5-11.5H12z" />,
   cima: <path d="M12 19V5M6 11l6-6 6 6" />,
   baixo: <path d="M12 5v14M6 13l6 6 6-6" />,
+  baixar: <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />,
+  enviar: <path d="M12 15V4M7 9l5-5 5 5M5 20h14" />,
   direita: <path d="M5 12h14M13 6l6 6-6 6" />,
   esquerda: <path d="M19 12H5M11 6l-6 6 6 6" />,
   alvo: (

@@ -1,6 +1,8 @@
+import { useRef, useState, type ChangeEvent } from 'react';
+import { baixarBackup, importarBackup, lerBackup, temProgresso } from '../lib/backup';
 import { desafios, desafiosDe } from '../lib/content';
 import { NIVEIS, NOTA_MINIMA, QUESTOES_TREINO, type Desafio, type Nivel } from '../lib/desafios';
-import { resultados, useStore, type ResultadoDesafio } from '../lib/storage';
+import { checklists, favoritos, lidos, resultados, useStore, type ResultadoDesafio } from '../lib/storage';
 import { Icone } from '../components/Icone';
 import { SeloCategoria } from '../components/Selos';
 
@@ -158,16 +160,103 @@ export function CartaoDesafio({ d }: { d: Desafio }) {
   );
 }
 
+/* ============ Guardar o progresso num arquivo ============ */
+
+function plural(n: number, um: string, varios: string) {
+  return `${n} ${n === 1 ? um : varios}`;
+}
+
+function PainelBackup() {
+  const r = useStore(resultados);
+  // assina as outras listas para o botão Exportar acordar quando algo for marcado
+  useStore(lidos);
+  useStore(favoritos);
+  useStore(checklists);
+  const entrada = useRef<HTMLInputElement>(null);
+  const [aviso, setAviso] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
+  const temResultado = Object.keys(r).length > 0;
+
+  const exportar = () => {
+    const aprovados = desafios.filter((d) => aprovado(r, d.id));
+    const nivel = nivelAtual(r);
+    baixarBackup({
+      nivel: `Nível ${nivel.n} · ${nivel.nome}`,
+      desafiosAprovados: `${aprovados.length} de ${desafios.length}`,
+    });
+    setAviso({ tipo: 'ok', texto: 'Arquivo baixado. Guarde num lugar seguro (OneDrive, Google Drive, pendrive) para não depender deste navegador.' });
+  };
+
+  const importar = async (ev: ChangeEvent<HTMLInputElement>) => {
+    const arquivo = ev.target.files?.[0];
+    ev.target.value = ''; // deixa escolher o mesmo arquivo de novo
+    if (!arquivo) return;
+    try {
+      const backup = lerBackup(await arquivo.text());
+      const res = importarBackup(backup);
+      const partes = [
+        `${plural(res.aprovados, 'desafio aprovado', 'desafios aprovados')}${res.novosAprovados ? ` (${res.novosAprovados} novo${res.novosAprovados === 1 ? '' : 's'} aqui)` : ''}`,
+        res.notasMelhores ? plural(res.notasMelhores, 'nota melhorada', 'notas melhoradas') : '',
+        res.lidos ? plural(res.lidos, 'página lida', 'páginas lidas') : '',
+        res.favoritos ? plural(res.favoritos, 'favorito', 'favoritos') : '',
+      ].filter(Boolean);
+      const nivel = nivelAtual(resultados.get());
+      const de = res.exportadoEm ? ` de ${dataBR(res.exportadoEm)}` : '';
+      if (!res.mudou) {
+        setAviso({ tipo: 'ok', texto: `O arquivo${de} não trouxe nada novo: tudo o que ele tem já estava neste navegador.` });
+        return;
+      }
+      setAviso({
+        tipo: 'ok',
+        texto: `Progresso${de} importado: ${partes.join(', ')}. Seu nível agora é ${nivel.n} · ${nivel.nome}.`,
+      });
+    } catch (e) {
+      setAviso({ tipo: 'erro', texto: e instanceof Error ? e.message : 'Não consegui ler esse arquivo.' });
+    }
+  };
+
+  const zerar = () => {
+    if (window.confirm('Apagar todos os seus resultados dos desafios? Os níveis voltam a ficar bloqueados. Se não exportou um arquivo antes, não tem como desfazer.')) {
+      resultados.set({});
+      setAviso(null);
+    }
+  };
+
+  return (
+    <section className="painel painel-backup">
+      <div className="backup-texto">
+        <h2>Seu progresso</h2>
+        <p>
+          Fica salvo neste navegador. Exporte um arquivo para guardar a prova das suas aprovações ou levar tudo para outro
+          computador. Vão junto as páginas lidas, os favoritos e as checklists. Importar não apaga nada: o Atlas junta com o
+          que já está aqui e fica com a melhor nota de cada desafio.
+        </p>
+      </div>
+      <div className="backup-acoes">
+        <button type="button" className="botao" onClick={exportar} disabled={!temProgresso()}>
+          <Icone nome="baixar" tamanho={15} /> Exportar progresso
+        </button>
+        <button type="button" className="botao" onClick={() => entrada.current?.click()}>
+          <Icone nome="enviar" tamanho={15} /> Importar arquivo
+        </button>
+        <input ref={entrada} type="file" accept=".json,application/json" hidden onChange={importar} />
+        {temResultado && (
+          <button type="button" className="botao discreto" onClick={zerar}>
+            Zerar resultados
+          </button>
+        )}
+      </div>
+      {aviso && (
+        <p className={`backup-aviso ${aviso.tipo}`} role={aviso.tipo === 'erro' ? 'alert' : 'status'}>
+          <Icone nome={aviso.tipo === 'ok' ? 'check' : 'fechar'} tamanho={14} /> {aviso.texto}
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function PaginaDesafios() {
   const r = useStore(resultados);
   const niveis = niveisComDesafio();
-  const temResultado = Object.keys(r).length > 0;
-
-  const zerar = () => {
-    if (window.confirm('Apagar todos os seus resultados dos desafios? Os níveis voltam a ficar bloqueados e isso não tem como desfazer.')) {
-      resultados.set({});
-    }
-  };
 
   return (
     <div className="pagina-desafios">
@@ -218,14 +307,7 @@ export function PaginaDesafios() {
               </section>
             );
           })}
-          {temResultado && (
-            <p className="desafios-rodape">
-              Os resultados ficam salvos neste navegador.{' '}
-              <button type="button" className="botao discreto" onClick={zerar}>
-                Zerar meus resultados
-              </button>
-            </p>
-          )}
+          <PainelBackup />
         </>
       )}
     </div>
