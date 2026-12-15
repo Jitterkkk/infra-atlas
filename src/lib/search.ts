@@ -1,6 +1,7 @@
 import MiniSearch from 'minisearch';
 import { entradas, porId } from './content';
 import type { Entrada } from './types';
+import { semYamlDosVisuais } from './visuais';
 
 const STOP = new Set([
   'a', 'o', 'as', 'os', 'de', 'da', 'do', 'das', 'dos', 'e', 'em', 'um', 'uma',
@@ -41,7 +42,7 @@ indice.addAll(
     sinonimos: e.sinonimos.join(' '),
     tags: e.tags.join(' '),
     resumo: e.resumo,
-    texto: e.corpo.replace(/\[\[([^\]|]+)\|?([^\]]*)\]\]/g, '$2 $1').replace(/[#*`>|_[\]-]/g, ' '),
+    texto: semYamlDosVisuais(e.corpo).replace(/\[\[([^\]|]+)\|?([^\]]*)\]\]/g, '$2 $1').replace(/[#*`>|_[\]-]/g, ' '),
   })),
 );
 

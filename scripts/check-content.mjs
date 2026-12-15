@@ -6,11 +6,14 @@
  *  - "relacionados" e "itens" apontando para páginas que existem
  *  - links [[...]] para páginas que ainda não existem (aviso)
  *  - possíveis senhas/tokens escritos no texto (erro)
+ *  - blocos visuais (```cena, ```anatomia, ```camadas) com YAML ou referências erradas (erro)
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
+// o mesmo leitor que o app usa (o Node roda o TypeScript direto)
+import { lerAnatomia, lerCamadas, lerCena } from '../src/lib/visuais.ts';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pasta = join(raiz, 'content');
@@ -20,10 +23,13 @@ const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
 const WIKILINK = /\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g;
 const SEGREDO = /\b(senha|password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key)\b\s*([:=])\s*["']?([^\s"'<>`]+)/gi;
 const MARCADOR = /^(\*+|x+|\.{3}|[A-Z0-9_]+|\$\{?[A-Za-z_]+\}?)$/;
+const VISUAL = /^```(cena|anatomia|camadas)[^\n]*\n([\s\S]*?)^```/gm;
+const LEITORES = { cena: lerCena, anatomia: lerAnatomia, camadas: lerCamadas };
 
 const erros = [];
 const avisos = [];
 const paginas = new Map();
+let totalVisuais = 0;
 
 const rel = (f) => relative(raiz, f).replaceAll('\\', '/');
 
@@ -75,6 +81,22 @@ for (const arquivo of arquivos) {
     }
   });
 
+  // blocos visuais
+  let visuais = 0;
+  for (const b of texto.matchAll(VISUAL)) {
+    visuais++;
+    try {
+      LEITORES[b[1]](b[2]);
+    } catch (e) {
+      // linha do erro no arquivo: início do bloco + linha apontada pelo YAML (se houver)
+      const inicio = texto.slice(0, b.index).split('\n').length;
+      const noYaml = /at line (\d+)/.exec(e.message);
+      const linha = noYaml ? inicio + Number(noYaml[1]) : inicio;
+      erros.push(`${nome}:${linha}: bloco ${b[1]}: ${e.message.split('\n')[0]}`);
+    }
+  }
+  totalVisuais += visuais;
+
   paginas.set(id, {
     nome,
     local,
@@ -113,7 +135,7 @@ for (const e of erros) console.error(`ERRO   ${e}`);
 
 const locais = [...paginas.values()].filter((p) => p.local).length;
 console.log(
-  `\n${paginas.size} páginas (${locais} locais), ${ligacoes} ligações, ${erros.length} erro(s), ${avisos.length} aviso(s).`,
+  `\n${paginas.size} páginas (${locais} locais), ${ligacoes} ligações, ${totalVisuais} exemplos visuais, ${erros.length} erro(s), ${avisos.length} aviso(s).`,
 );
 if (erros.length) {
   console.error('Corrija os erros acima antes de fazer commit.');

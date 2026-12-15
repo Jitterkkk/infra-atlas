@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { categoriaDe, porId } from '../lib/content';
 import { checklists, useStore } from '../lib/storage';
+import type { Cena as DadosCena } from '../lib/visuais';
+import { Cena } from './Cena';
 import { SeloCategoria, SeloTipo } from './Selos';
 
 interface Previa {
@@ -13,12 +16,28 @@ interface Previa {
 /**
  * Mostra HTML já sanitizado e liga os comportamentos interativos:
  * prévia ao passar o mouse nos links entre termos, botão "Copiar" nos comandos
- * e checklists que lembram o que você já marcou.
+ * checklists que lembram o que você já marcou e as cenas animadas (```cena).
  */
 export function Conteudo({ html, chave }: { html: string; chave: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [previa, setPrevia] = useState<Previa | null>(null);
   const marcados = useStore(checklists)[chave];
+  const [cenas, setCenas] = useState<{ el: HTMLElement; dados: DadosCena }[]>([]);
+
+  // cenas animadas: o markdown deixa um <div class="cena-raiz" data-cena="..."> e o React monta ali dentro
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const achadas: { el: HTMLElement; dados: DadosCena }[] = [];
+    el.querySelectorAll<HTMLElement>('.cena-raiz').forEach((n) => {
+      try {
+        achadas.push({ el: n, dados: JSON.parse(n.dataset.cena ?? '') as DadosCena });
+      } catch {
+        n.textContent = 'Não foi possível montar esta cena.';
+      }
+    });
+    setCenas(achadas);
+  }, [html]);
 
   // checklists: cada caixa ganha um índice e o estado marcado vem do navegador
   useEffect(() => {
@@ -112,6 +131,7 @@ export function Conteudo({ html, chave }: { html: string; chave: string }) {
   return (
     <>
       <div ref={ref} className="prosa" dangerouslySetInnerHTML={{ __html: html }} />
+      {cenas.map((c, i) => createPortal(<Cena dados={c.dados} />, c.el, `${chave}-${i}`))}
       {previa && alvo && (
         <div
           className={`previa${previa.acima ? ' previa-acima' : ''}`}

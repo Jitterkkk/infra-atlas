@@ -84,8 +84,81 @@ Recursos do Markdown:
 
 - `[[id]]` ou `[[id|texto]]`: link entre páginas (vira prévia ao passar o mouse e aparece no mapa)
 - `> [!DICA]`, `> [!ATENCAO]`, `> [!PERIGO]`, `> [!INFO]`, `> [!NOTA]`: caixas de destaque
+- `> [!ANALOGIA]` (aparece como "Pense assim") e `> [!SITUACAO]` ("Situação real"): comparação com o dia a dia e caso real de campo
 - `- [ ] item`: checklist interativo
 - Blocos de código com linguagem (` ```powershell `, ` ```bash `, ` ```routeros `, ` ```cisco `) ganham botão Copiar
+
+### Exemplos visuais
+
+Três blocos especiais, escritos em YAML dentro do Markdown, viram desenhos interativos. O `npm run check` valida cada um (equipamento que não existe, campo errado, YAML quebrado).
+
+**Cena animada** (` ```cena `): equipamentos, cabos e um pacote andando passo a passo, com o conteúdo do pacote e as tabelas que os equipamentos aprendem.
+
+````markdown
+```cena
+titulo: O PC descobre o MAC da impressora
+equipamentos:
+  - id: pc
+    tipo: pc            # pc, notebook, celular, impressora, camera, telefone, pessoa, switch,
+    nome: PC            # roteador, ap, firewall, servidor, vm, monitor, internet, nuvem
+    linhas: [192.168.1.20]
+    pos: [0, 0]         # [coluna, linha]; use no máximo 4 colunas
+  - id: imp
+    tipo: impressora
+    nome: Impressora
+    pos: [2, 0]
+cabos: [pc - imp]       # "a - b" cabo, "a ~ b" Wi-Fi, "a = b (rótulo)" túnel
+tabelas:
+  - id: arp
+    titulo: Tabela ARP do PC
+    colunas: [IP, MAC]
+passos:
+  - texto: O PC quer imprimir, mas não sabe o MAC.
+    destaque: [pc]
+  - texto: "Ele pergunta para todos: **quem tem .50?**"
+    envia: pc > imp       # ou uma lista: [pc > sw > a, pc > sw > b]
+    rotulo: Quem tem .50?
+    tipo: broadcast       # normal, broadcast, resposta, erro
+    campos:               # aparece em "Dentro do pacote"
+      MAC destino: FF:FF:FF:FF:FF:FF
+    muda: [MAC destino]   # destaca o que mudou
+    bloqueado: false      # true = o pacote para com um X no fim
+    tabelas:
+      arp:
+        - [192.168.1.50, 00-1b-a9-4c-7d-21]
+    atualiza:             # troca as linhas embaixo de um equipamento
+      pc: [192.168.1.20, já sabe o MAC]
+```
+````
+
+**Anatomia** (` ```anatomia `): um valor desmontado em partes coloridas, com legenda.
+
+````markdown
+```anatomia
+titulo: Desmontando um MAC
+linhas:
+  - Endereço: "[oui:00:50:56]:[placa:9A:10:10]"
+grupos:
+  oui: Fabricante | Os 3 primeiros bytes. 00:50:56 é VMware.
+  placa: Número da placa | Único para cada placa.
+```
+````
+
+**Camadas** (` ```camadas `): uma pilha, de cima para baixo.
+
+````markdown
+```camadas
+titulo: Virtualização
+camadas:
+  - nome: Máquinas virtuais
+    itens: [AD, Zabbix]
+    nota: Cada VM acha que tem um computador só para ela.
+  - nome: Hypervisor
+  - nome: Servidor físico
+```
+````
+
+Cuidados com o YAML: ponha aspas em textos que têm `: ` no meio ou que começam com `**`, `[` ou crase. Linhas de tabela vão uma por linha (`- [a, b]`), nunca como `[[a, b]]` (isso vira link entre páginas).
 
 Fluxo de atualização:
 

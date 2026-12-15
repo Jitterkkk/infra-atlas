@@ -1,6 +1,7 @@
 import { Marked, type Token, type Tokens } from 'marked';
 import DOMPurify from 'dompurify';
 import { hrefDe, porId } from './content';
+import { lerAnatomia, lerCamadas, lerCena, type Anatomia, type Camadas, type Cena } from './visuais';
 
 export function slug(s: string): string {
   return s
@@ -14,16 +15,87 @@ export function slug(s: string): string {
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-/** Caixas de destaque: > [!DICA], > [!ATENCAO], > [!PERIGO], > [!INFO], > [!NOTA] */
+/**
+ * Caixas de destaque: > [!DICA], > [!ATENCAO], > [!PERIGO], > [!INFO], > [!NOTA],
+ * > [!ANALOGIA] (comparação com o dia a dia), > [!SITUACAO] (caso real de campo), > [!EXEMPLO]
+ */
 const ALERTAS: Record<string, string> = {
   DICA: 'Dica',
   ATENCAO: 'Atenção',
   PERIGO: 'Cuidado',
   INFO: 'Info',
   NOTA: 'Nota',
+  ANALOGIA: 'Pense assim',
+  SITUACAO: 'Situação real',
+  EXEMPLO: 'Exemplo',
 };
 
 const md = new Marked({ gfm: true });
+
+const inline = (s: string) => md.parseInline(s) as string;
+
+function htmlAnatomia(a: Anatomia): string {
+  const cor = new Map(a.grupos.map((g, i) => [g.id, i % 8]));
+  const nome = new Map(a.grupos.map((g) => [g.id, g.nome]));
+  const linhas = a.linhas
+    .map((l) => {
+      const partes = l.partes
+        .map((p) =>
+          p.grupo
+            ? `<span class="anat-seg g${cor.get(p.grupo)}"><span class="anat-txt">${esc(p.texto)}</span>` +
+              `<span class="anat-nome">${esc(nome.get(p.grupo) ?? '')}</span></span>`
+            : `<span class="anat-sep">${esc(p.texto)}</span>`,
+        )
+        .join('');
+      return `<div class="anat-linha">${l.rotulo ? `<span class="anat-rotulo">${esc(l.rotulo)}</span>` : ''}<span class="anat-valor">${partes}</span></div>`;
+    })
+    .join('');
+  const legenda = a.grupos
+    .filter((g) => g.nota)
+    .map((g) => `<div class="anat-leg g${cor.get(g.id)}"><strong>${esc(g.nome)}</strong><span>${inline(g.nota!)}</span></div>`)
+    .join('');
+  // linhas compridas (saídas de comando) ganham fonte menor para não quebrar
+  const maior = Math.max(...a.linhas.map((l) => l.partes.reduce((n, p) => n + p.texto.length, 0)));
+  const tamanho = maior > 58 ? ' anat-pequena' : maior > 40 ? ' anat-media' : '';
+  return (
+    `<figure class="visual anatomia${tamanho}">${a.titulo ? `<figcaption class="visual-titulo">${inline(a.titulo)}</figcaption>` : ''}` +
+    `<div class="anat-linhas">${linhas}</div>${legenda ? `<div class="anat-legenda">${legenda}</div>` : ''}` +
+    `${a.rodape ? `<p class="visual-rodape">${inline(a.rodape)}</p>` : ''}</figure>\n`
+  );
+}
+
+function htmlCamadas(c: Camadas): string {
+  const pilha = c.camadas
+    .map(
+      (k, i) =>
+        `<div class="cam g${i % 8}"><div class="cam-nome">${inline(k.nome)}${k.tag ? `<span class="cam-tag">${esc(k.tag)}</span>` : ''}</div>` +
+        `<div class="cam-corpo">${k.itens.length ? `<div class="cam-itens">${k.itens.map((x) => `<span class="cam-item">${inline(x)}</span>`).join('')}</div>` : ''}` +
+        `${k.nota ? `<div class="cam-nota">${inline(k.nota)}</div>` : ''}</div></div>`,
+    )
+    .join('');
+  return (
+    `<figure class="visual camadas">${c.titulo ? `<figcaption class="visual-titulo">${inline(c.titulo)}</figcaption>` : ''}` +
+    `<div class="cam-pilha">${pilha}</div>${c.rodape ? `<p class="visual-rodape">${inline(c.rodape)}</p>` : ''}</figure>\n`
+  );
+}
+
+function htmlCena(c: Cena): string {
+  // o texto de cada passo vai dentro de um atributo, então é sanitizado aqui mesmo
+  for (const p of c.passos) p.html = DOMPurify.sanitize(inline(p.texto));
+  const titulo = c.titulo ? DOMPurify.sanitize(inline(c.titulo)) : undefined;
+  return `<div class="cena-raiz" data-cena="${esc(JSON.stringify({ ...c, titulo }))}"></div>\n`;
+}
+
+function htmlVisual(tipo: string, src: string): string | null {
+  try {
+    if (tipo === 'cena') return htmlCena(lerCena(src));
+    if (tipo === 'anatomia') return htmlAnatomia(lerAnatomia(src));
+    if (tipo === 'camadas') return htmlCamadas(lerCamadas(src));
+  } catch (e) {
+    return `<div class="visual-erro"><strong>Erro no bloco ${esc(tipo)}:</strong> ${esc((e as Error).message)}</div>\n`;
+  }
+  return null;
+}
 
 md.use({
   extensions: [
@@ -56,6 +128,8 @@ md.use({
     },
     code({ text, lang }: Tokens.Code) {
       const l = (lang ?? '').trim();
+      const visual = htmlVisual(l, text);
+      if (visual) return visual;
       return (
         `<div class="codeblock"><div class="codeblock-bar"><span>${esc(l || 'texto')}</span>` +
         `<button type="button" class="copiar">Copiar</button></div>` +
