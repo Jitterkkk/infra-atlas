@@ -1,0 +1,15 @@
+node_modules/
+dist/
+*.local
+.env
+.env.*
+
+# Anotações locais (clientes, IPs, URLs internas). NUNCA vão pro GitHub.
+content/_local/
+
+# Editor / SO
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db

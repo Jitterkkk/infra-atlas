@@ -1,0 +1,10 @@
+[
+  { "id": "redes", "nome": "Redes", "cor": "#3b82f6", "descricao": "Fundamentos: endereçamento, protocolos e serviços de rede." },
+  { "id": "equipamentos", "nome": "Equipamentos", "cor": "#f59e0b", "descricao": "Roteadores, switches e os sistemas que rodam neles." },
+  { "id": "seguranca", "nome": "Segurança", "cor": "#ef4444", "descricao": "Firewall, VPN e controle de acesso." },
+  { "id": "servidores", "nome": "Servidores", "cor": "#8b5cf6", "descricao": "Acesso remoto, sistemas operacionais e virtualização." },
+  { "id": "nuvem", "nome": "Nuvem", "cor": "#06b6d4", "descricao": "Computação em nuvem: contas, redes virtuais e acesso." },
+  { "id": "monitoramento", "nome": "Monitoramento", "cor": "#22c55e", "descricao": "Zabbix, SNMP e alertas." },
+  { "id": "diagnostico", "nome": "Diagnóstico", "cor": "#ec4899", "descricao": "Ferramentas e roteiros para achar a causa de um problema." },
+  { "id": "clientes", "nome": "Clientes", "cor": "#64748b", "descricao": "Anotações por cliente. Ficam só na sua máquina (pasta content/_local)." }
+]

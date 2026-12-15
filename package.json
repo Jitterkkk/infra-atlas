@@ -1,0 +1,31 @@
+{
+  "name": "infra-atlas",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Atlas de Infra: base de conhecimento interativa de infraestrutura de TI",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run check && tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "check": "node scripts/check-content.mjs",
+    "novo": "node scripts/novo.mjs"
+  },
+  "dependencies": {
+    "d3-force": "^3.0.1",
+    "dompurify": "^3.5.1",
+    "marked": "^18.4.2",
+    "minisearch": "^7.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/d3-force": "^3.0.10",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  }
+}
