@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { alternarCabo } from '../lab/acoes';
 import { laboratorio, LABORATORIOS, NIVEL_LAB } from '../lab';
-import { aplicar, iniciarLab, rodarComando, telasDe, temTerminal, type EstadoLab } from '../lab/motor';
+import { aplicar, estiloTerminal, iniciarLab, promptDe, rodarComando, telasDe, temTerminal, type EstadoLab } from '../lab/motor';
 import { narrar } from '../lab/narrar';
-import { promptRouterOS } from '../lab/routeros';
-import { promptWindows } from '../lab/windows';
+import { IMAGENS } from '../lab/nuvem';
 import type { Dispositivo, Laboratorio, LinhaSaida, Missao, Resultado, Tela } from '../lab/tipos';
 import { hrefDe, porId } from '../lib/content';
 import { renderizarLinha, renderizarSimples } from '../lib/markdown';
@@ -17,6 +16,7 @@ import { PainelServidor, TelaPastas, TelaUsuarios } from '../components/lab/Tela
 import { PainelImpressora, TelaPortas, TelaProvedor, TelaWinbox } from '../components/lab/TelasRede';
 import { TelaCelular, TelaNavegador, type Memoria } from '../components/lab/Navegador';
 import { PainelDvr, PainelOnu, TelaTraseira } from '../components/lab/RoteadorWeb';
+import { DiagramaVpc, TelaVm } from '../components/lab/ConsoleNuvem';
 import { NaoEncontrado } from './NaoEncontrado';
 
 interface EstadoTerminal {
@@ -42,6 +42,8 @@ const ROTULO_TELA: Record<Tela, string> = {
   navegador: 'Navegador',
   traseira: 'Traseira e LEDs',
   celular: 'Celular',
+  vpc: 'Rede da nuvem (VPC)',
+  vm: 'Máquina virtual',
 };
 
 const SISTEMA: Record<Dispositivo['sistema'], string> = {
@@ -49,10 +51,14 @@ const SISTEMA: Record<Dispositivo['sistema'], string> = {
   'windows-server': 'Windows Server 2022',
   routeros: 'MikroTik RouterOS',
   'roteador-web': 'Roteador Wi-Fi · configura pelo navegador',
+  linux: 'Linux',
+  nuvem: 'Provedor de nuvem',
   celular: 'Celular',
   impressora: 'Impressora de rede',
   nenhum: '',
 };
+
+const sistemaDe = (d: Dispositivo) => (d.vm ? `${IMAGENS[d.vm.imagem].nome} · VM na nuvem` : SISTEMA[d.sistema]);
 
 function rotuloTela(t: Tela, d: Dispositivo) {
   if (t === 'terminal') return d.sistema === 'routeros' ? 'Terminal' : 'PowerShell';
@@ -123,7 +129,7 @@ function Bancada({ lab, recomecar }: { lab: Laboratorio; recomecar: () => void }
   const enviar = (dispId: string, linha: string) => {
     const atual = estadoRef.current.rede.dispositivos.find((x) => x.id === dispId)!;
     const t = terminaisRef.current[dispId] ?? TERMINAL_VAZIO;
-    const prompt = atual.sistema === 'routeros' ? promptRouterOS(atual, t.contexto) : promptWindows(atual);
+    const prompt = promptDe(estadoRef.current.rede, atual, t.contexto);
     const res = rodarComando(estadoRef.current.rede, atual, linha, t.contexto);
     const limpar = res.saida.some((l) => l.texto === '\f');
     const novo: EstadoTerminal = {
@@ -172,8 +178,8 @@ function Bancada({ lab, recomecar }: { lab: Laboratorio; recomecar: () => void }
           key={d.id}
           linhas={termo.linhas}
           historico={termo.historico}
-          prompt={d.sistema === 'routeros' ? promptRouterOS(d, termo.contexto) : promptWindows(d)}
-          estilo={d.sistema === 'routeros' ? 'routeros' : 'windows'}
+          prompt={promptDe(rede, d, termo.contexto)}
+          estilo={estiloTerminal(d, termo.contexto)}
           sugestao={sugestao}
           onEnviar={(l) => enviar(d.id, l)}
         />
@@ -225,6 +231,16 @@ function Bancada({ lab, recomecar }: { lab: Laboratorio; recomecar: () => void }
       break;
     case 'celular':
       corpo = <TelaCelular key={d.id} {...props} memoria={memoria.current} />;
+      break;
+    case 'vpc':
+      corpo = d.nuvem ? (
+        <div className="nv nv-solta">
+          <DiagramaVpc rede={rede} nuvemId={d.id} />
+        </div>
+      ) : null;
+      break;
+    case 'vm':
+      corpo = d.vm ? <TelaVm key={d.id} rede={rede} d={d} /> : null;
       break;
   }
 
@@ -290,7 +306,7 @@ function Bancada({ lab, recomecar }: { lab: Laboratorio; recomecar: () => void }
             <header className="lab-janela-topo">
               <div className="lab-janela-nome">
                 <strong>{nomeDe(d)}</strong>
-                {SISTEMA[d.sistema] && <span>{SISTEMA[d.sistema]}</span>}
+                {sistemaDe(d) && <span>{sistemaDe(d)}</span>}
               </div>
               {telas.length > 1 && (
                 <div className="lab-abas" role="tablist">

@@ -2,9 +2,10 @@
  * O motor das missões: guarda a rede e os eventos, e a cada ação confere se a
  * missão atual foi cumprida (e as seguintes também, se o estado já as cumpre).
  */
+import { executarSsh, iniciarSsh, promptSsh } from './nuvem';
 import { recalcular } from './rede';
-import { executarRouterOS } from './routeros';
-import { executarWindows } from './windows';
+import { executarRouterOS, promptRouterOS } from './routeros';
+import { executarWindows, promptWindows } from './windows';
 import type { Dispositivo, EventoLab, Laboratorio, Rede, Resultado, Tela } from './tipos';
 
 export interface EstadoLab {
@@ -45,10 +46,24 @@ export function aplicar(lab: Laboratorio, estado: EstadoLab, res: Resultado): { 
 
 export const temTerminal = (d: Dispositivo) => d.sistema === 'windows' || d.sistema === 'windows-server' || d.sistema === 'routeros';
 
-/** Roda uma linha no terminal do equipamento (Windows ou RouterOS). */
+/** Roda uma linha no terminal do equipamento (Windows ou RouterOS). No Windows, o `ssh` entra na VM Linux da nuvem. */
 export function rodarComando(rede: Rede, d: Dispositivo, linha: string, contexto: string[] = []): Resultado & { contexto: string[] } {
   if (d.sistema === 'routeros') return executarRouterOS(rede, d.id, linha, contexto);
+  if (contexto[0]?.startsWith('ssh')) return executarSsh(rede, d.id, linha, contexto);
+  if (/^ssh(\s|$)/i.test(linha.trim())) return iniciarSsh(rede, d.id, linha);
   return { ...executarWindows(rede, d.id, linha), contexto };
+}
+
+/** O que aparece antes do cursor: PowerShell, RouterOS ou o shell da VM (no SSH). */
+export function promptDe(rede: Rede, d: Dispositivo, contexto: string[]): string {
+  if (d.sistema === 'routeros') return promptRouterOS(d, contexto);
+  if (contexto[0]?.startsWith('ssh')) return promptSsh(rede, contexto);
+  return promptWindows(d);
+}
+
+export function estiloTerminal(d: Dispositivo, contexto: string[]): 'windows' | 'routeros' | 'linux' {
+  if (d.sistema === 'routeros') return 'routeros';
+  return contexto[0]?.startsWith('ssh') ? 'linux' : 'windows';
 }
 
 /** Telas de um equipamento: as do laboratório ou um padrão pelo tipo. */
@@ -60,6 +75,8 @@ export function telasDe(lab: Laboratorio, d: Dispositivo): Tela[] {
   if (d.sistema === 'roteador-web') return ['traseira'];
   if (d.sistema === 'celular') return ['celular'];
   if (d.roteador) return ['winbox'];
+  if (d.nuvem) return ['vpc'];
+  if (d.vm) return ['vm'];
   if (d.tipo === 'impressora') return ['painel'];
   return temTerminal(d) ? ['terminal'] : ['painel'];
 }

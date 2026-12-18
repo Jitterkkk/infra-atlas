@@ -262,6 +262,8 @@ export type Pagina =
   | { tipo: 'camera'; disp: string; externo: boolean }
   | { tipo: 'impressora'; disp: string }
   | { tipo: 'site'; host: string; ip: string }
+  | { tipo: 'nuvem'; disp: string }
+  | { tipo: 'web-vm'; disp: string }
   | { tipo: 'erro'; codigo: CodigoErro; host: string };
 
 /** "http://192.168.0.1:8080/x" → host, porta e o texto da barra de endereço. */
@@ -282,6 +284,7 @@ function paginaDe(alvo: Dispositivo, externo = false): Pagina | null {
   if (alvo.sistema === 'roteador-web') return { tipo: 'roteador', rt: alvo.id };
   if (alvo.tipo === 'camera') return { tipo: 'camera', disp: alvo.id, externo };
   if (alvo.tipo === 'impressora') return { tipo: 'impressora', disp: alvo.id };
+  if (alvo.vm) return { tipo: 'web-vm', disp: alvo.id };
   return null;
 }
 
@@ -357,7 +360,12 @@ export function navegar(r0: Rede, origem: string, texto: string): Resultado & { 
   anim.push(...animacaoDe(rastreio, rotulo, 'Página'));
   if (!rastreio.ok) return fim({ tipo: 'erro', codigo: rastreio.erro === 'host-inacessivel' ? 'ERR_ADDRESS_UNREACHABLE' : 'ERR_CONNECTION_TIMED_OUT', host }, endereco, anim);
   const alvo = disp(r, rastreio.alvo!);
-  if (alvo.tipo === 'internet') return fim(aberta ? { tipo: 'site', host, ip } : { tipo: 'erro', codigo: 'ERR_CONNECTION_REFUSED', host }, endereco, anim);
+  if (alvo.tipo === 'internet') {
+    // o console do provedor de nuvem é um site como outro qualquer
+    const conta = r.dispositivos.find((x) => x.nuvem?.console === host);
+    if (conta && aberta) return fim({ tipo: 'nuvem', disp: conta.id }, endereco.startsWith('https://') ? endereco : `https://${endereco}`, anim);
+    return fim(aberta ? { tipo: 'site', host, ip } : { tipo: 'erro', codigo: 'ERR_CONNECTION_REFUSED', host }, endereco, anim);
+  }
   const pagina = aberta ? paginaDe(alvo) : null;
   return fim(pagina ?? { tipo: 'erro', codigo: 'ERR_CONNECTION_REFUSED', host }, endereco, anim);
 }

@@ -1,7 +1,9 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { codigoMfa, janelaMfa } from '../../lab/nuvem';
 import { conectarWifi, esquecerWifi, ipWan, navegar, roteadorDoWifi, type CodigoErro, type Pagina } from '../../lab/painel';
 import { redeWifi, temLink } from '../../lab/rede';
 import type { Dispositivo, Rede, Resultado } from '../../lab/tipos';
+import { ConsoleNuvem, PaginaNginx } from './ConsoleNuvem';
 import { PainelRoteador } from './RoteadorWeb';
 import type { PropsTela } from './TelasWindows';
 
@@ -186,6 +188,8 @@ function tituloDa(rede: Rede, p: Pagina | null, endereco: string): string {
   if (p.tipo === 'camera') return 'DVR - Ao vivo';
   if (p.tipo === 'impressora') return 'Status da impressora';
   if (p.tipo === 'site') return p.host;
+  if (p.tipo === 'nuvem') return 'Console · Atlas Cloud';
+  if (p.tipo === 'web-vm') return 'Welcome to nginx!';
   return endereco;
 }
 
@@ -210,6 +214,25 @@ function ConteudoPagina({ rede, origem, pagina, agir, logados, setLogado }: Prop
     }
     case 'impressora':
       return <PaginaImpressora d={rede.dispositivos.find((x) => x.id === pagina.disp)!} />;
+    case 'web-vm':
+      return <PaginaNginx rede={rede} vmId={pagina.disp} />;
+    case 'nuvem': {
+      // a sessão do console fica guardada como "id|usuário" na lista de logins do navegador
+      const sessao = logados.find((x) => x.startsWith(`${pagina.disp}|`))?.split('|')[1] ?? null;
+      return (
+        <ConsoleNuvem
+          rede={rede}
+          nuvemId={pagina.disp}
+          origem={origem}
+          agir={agir}
+          sessao={sessao}
+          setSessao={(u) => {
+            if (sessao) setLogado(`${pagina.disp}|${sessao}`, false);
+            if (u) setLogado(`${pagina.disp}|${u}`, true);
+          }}
+        />
+      );
+    }
     case 'roteador':
       return (
         <PainelRoteador
@@ -271,8 +294,45 @@ function useAbrir(rede: Rede, d: Dispositivo, agir: (r: Resultado) => void, esta
 
 /* ============ Navegador do PC ============ */
 
+/** Guias do navegador do PC. O login no painel vale para todas (é o mesmo navegador). */
+interface Guias {
+  abas: (Omit<EstadoNavegador, 'logados'> & { id: number })[];
+  ativa: number;
+  logados: string[];
+  proximo: number;
+}
+
+const MAX_GUIAS = 6;
+
+function guiaNova(id: number) {
+  return { id, digitado: '', endereco: '', pagina: null };
+}
+
 export function TelaNavegador({ rede, d, agir, memoria }: PropsTela & { memoria?: Memoria }) {
-  const [estado, set] = useNavegador(memoria, `${d.id}:nav`);
+  const chave = `${d.id}:guias`;
+  const [guias, setGuiasEstado] = useState<Guias>(() => (memoria?.get(chave) as Guias | undefined) ?? { abas: [guiaNova(1)], ativa: 1, logados: [], proximo: 2 });
+  const setGuias = (g: Guias) => {
+    memoria?.set(chave, g);
+    setGuiasEstado(g);
+  };
+  const aba = guias.abas.find((a) => a.id === guias.ativa) ?? guias.abas[0];
+  const estado: EstadoNavegador = { ...aba, logados: guias.logados };
+  const set = (e: EstadoNavegador) => {
+    const { logados, ...resto } = e;
+    setGuias({ ...guias, logados, abas: guias.abas.map((a) => (a.id === aba.id ? { ...resto, id: a.id } : a)) });
+  };
+  const novaGuia = () => {
+    if (guias.abas.length >= MAX_GUIAS) return;
+    setGuias({ ...guias, abas: [...guias.abas, guiaNova(guias.proximo)], ativa: guias.proximo, proximo: guias.proximo + 1 });
+  };
+  const fecharGuia = (id: number) => {
+    const i = guias.abas.findIndex((a) => a.id === id);
+    const resto = guias.abas.filter((a) => a.id !== id);
+    // fechar a última guia deixa uma "Nova guia" (a janela não some)
+    if (!resto.length) return setGuias({ ...guias, abas: [guiaNova(guias.proximo)], ativa: guias.proximo, proximo: guias.proximo + 1 });
+    const ativa = id === guias.ativa ? resto[Math.min(i, resto.length - 1)].id : guias.ativa;
+    setGuias({ ...guias, abas: resto, ativa });
+  };
   const ir = useAbrir(rede, d, agir, estado, set);
   const setLogado = (rt: string, v: boolean) => set({ ...estado, logados: v ? [...new Set([...estado.logados, rt])] : estado.logados.filter((x) => x !== rt) });
   let conteudo: ReactNode;
@@ -295,16 +355,23 @@ export function TelaNavegador({ rede, d, agir, memoria }: PropsTela & { memoria?
   }
   return (
     <div className="navg">
-      <div className="nav-abas">
-        <span className="nav-aba">
-          <span className="nav-aba-titulo">{tituloDa(rede, estado.pagina, estado.endereco)}</span>
-          <button type="button" aria-label="Fechar guia" onClick={() => set({ ...NOVO, logados: estado.logados })}>
-            ×
-          </button>
-        </span>
-        <span className="nav-mais" aria-hidden="true">
+      <div className="nav-abas" role="tablist" aria-label="Guias do navegador">
+        {guias.abas.map((a) => {
+          const titulo = tituloDa(rede, a.pagina, a.endereco);
+          return (
+            <span key={a.id} className={`nav-aba${a.id === aba.id ? ' ativa' : ''}`}>
+              <button type="button" role="tab" aria-selected={a.id === aba.id} className="nav-aba-titulo" title={titulo} onClick={() => setGuias({ ...guias, ativa: a.id })}>
+                {titulo}
+              </button>
+              <button type="button" className="nav-aba-fechar" aria-label={`Fechar guia ${titulo}`} onClick={() => fecharGuia(a.id)}>
+                ×
+              </button>
+            </span>
+          );
+        })}
+        <button type="button" className="nav-mais" aria-label="Nova guia" title={guias.abas.length >= MAX_GUIAS ? `No máximo ${MAX_GUIAS} guias` : 'Nova guia'} disabled={guias.abas.length >= MAX_GUIAS} onClick={novaGuia}>
           +
-        </span>
+        </button>
       </div>
       <div className="nav-barra">
         <button type="button" className="nav-botao" aria-label="Página inicial" onClick={() => set({ ...NOVO, logados: estado.logados })}>
@@ -319,7 +386,9 @@ export function TelaNavegador({ rede, d, agir, memoria }: PropsTela & { memoria?
         </button>
         <Omnibox estado={estado} set={set} ir={ir} />
       </div>
-      <div className="nav-pagina">{conteudo}</div>
+      <div className="nav-pagina" key={aba.id}>
+        {conteudo}
+      </div>
     </div>
   );
 }
@@ -458,10 +527,52 @@ function AppNavegador({ rede, d, agir, memoria }: PropsTela & { memoria?: Memori
   );
 }
 
+/** App autenticador (MFA): o código de 6 dígitos muda a cada 30 segundos e funciona até sem internet. */
+function AppAutenticador({ d }: PropsTela) {
+  const [agora, setAgora] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setAgora(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  const resta = 30 - Math.floor((agora / 1000) % 30);
+  return (
+    <div className="cel-app cel-auth">
+      <h3>Autenticador</h3>
+      <ul className="cel-contas">
+        {(d.autenticador ?? []).map((a) => {
+          const c = codigoMfa(a.segredo, janelaMfa(agora));
+          const [usuario, conta] = a.conta.split('@');
+          return (
+            <li key={a.conta}>
+              <span className="cel-auth-marca" aria-hidden="true">
+                A
+              </span>
+              <span className="cel-auth-info">
+                <small>Atlas Cloud · {conta}</small>
+                <strong className={resta <= 5 ? 'acabando' : ''} aria-label={`Código ${c}`}>
+                  {c.slice(0, 3)} {c.slice(3)}
+                </strong>
+                <small>{usuario}</small>
+              </span>
+              <span className="cel-auth-tempo" style={{ ['--resta' as string]: resta / 30 }} title={`Muda em ${resta} s`}>
+                {resta}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="cel-off">O código é calculado no celular a partir de um segredo combinado com o relógio. Não precisa de internet.</p>
+    </div>
+  );
+}
+
+type AppCel = 'wifi' | 'nav' | 'auth';
+
 export function TelaCelular(props: PropsTela & { memoria?: Memoria }) {
   const { rede, d, memoria } = props;
-  const [app, setAppEstado] = useState<'wifi' | 'nav'>(() => (memoria?.get(`${d.id}:app`) as 'wifi' | 'nav' | undefined) ?? (d.movel ? 'nav' : 'wifi'));
-  const setApp = (a: 'wifi' | 'nav') => {
+  const apps: AppCel[] = d.autenticador?.length ? ['auth', 'nav'] : ['wifi', 'nav'];
+  const [app, setAppEstado] = useState<AppCel>(() => (memoria?.get(`${d.id}:app`) as AppCel | undefined) ?? (d.autenticador?.length ? 'auth' : d.movel ? 'nav' : 'wifi'));
+  const setApp = (a: AppCel) => {
     memoria?.set(`${d.id}:app`, a);
     setAppEstado(a);
   };
@@ -478,12 +589,22 @@ export function TelaCelular(props: PropsTela & { memoria?: Memoria }) {
               <span className="cel-bateria" aria-hidden="true" />
             </span>
           </div>
-          {app === 'wifi' ? <AppWifi {...props} /> : <AppNavegador {...props} />}
+          {app === 'auth' ? <AppAutenticador {...props} /> : app === 'wifi' ? <AppWifi {...props} /> : <AppNavegador {...props} />}
           <nav className="cel-abas">
-            <button type="button" className={app === 'wifi' ? 'ativa' : ''} onClick={() => setApp('wifi')}>
-              <Barras n={3} />
-              Wi-Fi
-            </button>
+            {apps.includes('auth') && (
+              <button type="button" className={app === 'auth' ? 'ativa' : ''} onClick={() => setApp('auth')}>
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                  <path d="M12 3 5 6v5c0 4.4 3 8.3 7 10 4-1.7 7-5.6 7-10V6zM9.5 12l2 2 3.5-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                Autenticador
+              </button>
+            )}
+            {apps.includes('wifi') && (
+              <button type="button" className={app === 'wifi' ? 'ativa' : ''} onClick={() => setApp('wifi')}>
+                <Barras n={3} />
+                Wi-Fi
+              </button>
+            )}
             <button type="button" className={app === 'nav' ? 'ativa' : ''} onClick={() => setApp('nav')}>
               <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
                 <path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18Zm-9 9h18M12 3c2.5 2.7 3.6 5.7 3.6 9s-1.1 6.3-3.6 9c-2.5-2.7-3.6-5.7-3.6-9S9.5 5.7 12 3" fill="none" stroke="currentColor" strokeWidth="1.7" />

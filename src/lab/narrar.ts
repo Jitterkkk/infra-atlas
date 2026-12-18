@@ -71,7 +71,17 @@ export function narrar(r: Rede, eventos: EventoLab[]): string | null {
           ? `${nome(e.disp)} entrou no Wi-Fi "${e.alvo}"${e.texto === 'CONVIDADOS' ? ' (rede de convidados)' : ''} e pediu IP ao DHCP.`
           : `${nome(e.disp)} não entrou no Wi-Fi "${e.alvo}": senha incorreta.`;
       case 'navegar':
-        if (e.ok) return `${nome(e.disp)} abriu ${e.alvo}: ${e.texto === 'roteador' ? 'é o painel do roteador' : e.texto === 'camera' ? 'é o gravador das câmeras' : e.texto === 'impressora' ? 'é a página da impressora' : 'a página veio da internet'}.`;
+        if (e.ok) {
+          const o: Record<string, string> = {
+            roteador: 'é o painel do roteador',
+            camera: 'é o gravador das câmeras',
+            impressora: 'é a página da impressora',
+            nuvem: 'é o console do provedor de nuvem, um site como outro qualquer',
+            'web-vm': 'o pedido entrou pelo IP público, passou pelo grupo de segurança e o nginx da VM respondeu',
+          };
+          return `${nome(e.disp)} abriu ${e.alvo}: ${o[e.texto ?? ''] ?? 'a página veio da internet'}.`;
+        }
+        if (e.texto === 'ERR_CONNECTION_TIMED_OUT' && /^198\.51\.100\.2[4-5]\d/.test(e.alvo ?? '')) return `${nome(e.disp)} não abriu ${e.alvo}: o pacote chegou na nuvem e o grupo de segurança descartou sem responder.`;
         return `${nome(e.disp)} não conseguiu abrir ${e.alvo} (${e.texto}).`;
       case 'painel-senha':
         return 'Senha de administrador criada. Ninguém mais entra no painel com a senha de fábrica.';
@@ -83,6 +93,36 @@ export function narrar(r: Rede, eventos: EventoLab[]): string | null {
         return e.alvo === 'wifi' ? 'Wi-Fi salvo no roteador.' : e.alvo === 'convidados' ? (e.ok ? 'Rede de convidados ligada.' : 'Rede de convidados desligada.') : 'Configuração salva no roteador.';
       case 'reserva':
         return e.ok ? `Reserva criada: o MAC ${e.texto?.toUpperCase()} sempre vai receber ${e.alvo}. Vale na próxima vez que ele pedir IP.` : 'Reserva removida.';
+      case 'nuvem-login':
+        if (e.ok) return e.alvo === 'root' ? 'Login feito como root: funciona, mas é a chave-mestra da conta. Use o seu usuário do IAM.' : `Login feito como ${e.texto}, com senha e código MFA.`;
+        return e.texto === 'mfa' ? 'Código MFA errado ou vencido: o console recusou, mesmo com a senha certa.' : 'O console recusou o login.';
+      case 'nuvem-chave':
+        return `Par de chaves ${e.alvo} criado: a nuvem guardou a chave pública e o ${e.alvo}.pem foi para a pasta Downloads do PC.`;
+      case 'nuvem-vm':
+        return `VM ${nome(e.disp)} criada${r.dispositivos.find((x) => x.id === e.disp)?.vm?.ipPublico ? ` com IP público ${r.dispositivos.find((x) => x.id === e.disp)!.vm!.ipPublico}` : ' sem IP público'}. Ela já aparece no desenho, dentro da nuvem.`;
+      case 'nuvem-estado':
+        return { iniciar: `${nome(e.disp)} ligada de novo.`, parar: `${nome(e.disp)} parada: não cobra processamento, só o disco.`, reiniciar: `${nome(e.disp)} reiniciada.`, encerrar: 'VM encerrada: ela e o disco foram apagados.' }[e.alvo ?? ''] ?? null;
+      case 'nuvem-sg':
+        return 'Regras do grupo de segurança salvas. Valem na hora, para as VMs que usam esse grupo.';
+      case 'ssh':
+        if (e.ok) return `${nome(e.disp)} entrou na VM por SSH, com a chave privada. O terminal agora é o da VM.`;
+        return (
+          {
+            sg: 'O SSH saiu do escritório e o grupo de segurança da nuvem descartou: a porta 22 não está liberada para esse IP.',
+            timeout: 'O SSH não chegou: nenhuma resposta (VM parada, sem IP público ou sub-rede sem rota para a internet).',
+            recusado: 'O pacote chegou na VM, mas nada escuta na porta 22.',
+            chave: 'A VM recusou: sem a chave privada certa não entra (essas VMs não aceitam senha).',
+            usuario: 'A VM recusou o usuário. Na imagem Ubuntu o usuário é ubuntu.',
+            root: 'A VM não deixa entrar como root: use o usuário da imagem e o sudo.',
+            dns: 'O nome não foi encontrado no DNS.',
+          } as Record<string, string>
+        )[e.texto ?? ''] ?? 'O SSH falhou.';
+      case 'ssh-sair':
+        return 'Conexão SSH encerrada. O terminal voltou a ser o PowerShell do PC.';
+      case 'apt':
+        return e.alvo === 'nginx' ? 'nginx instalado: o servidor web já subiu e escuta na porta 80, dentro da VM.' : 'Lista de pacotes atualizada.';
+      case 'authlog':
+        return e.ok ? 'No log, só o seu acesso: os robôs nem chegam na VM.' : 'O log mostra robôs tentando entrar: é o preço de deixar o SSH aberto para o mundo.';
       case 'encaminhamento':
         return e.ok ? `Redirecionamento criado: quem chegar de fora na porta ${e.alvo?.split('>')[0]} vai para ${e.alvo?.split('>')[1]}.` : 'Redirecionamento removido.';
     }

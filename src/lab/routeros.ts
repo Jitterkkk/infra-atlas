@@ -177,7 +177,7 @@ function pingROS(r: Rede, d: Dispositivo, soltos: string[], kv: Record<string, s
     if (!res.ok || !res.ip) return finalizar(r, [L('failure: dns server failure', 'erro'), dica('O roteador não conseguiu resolver o nome: confira /ip dns e se ele tem internet.')], [{ tipo: 'ping', disp: d.id, ok: false, alvo }]);
     ip = res.ip;
   }
-  const tr = rastrear(r, d.id, ip);
+  const tr = rastrear(r, d.id, ip, { protocolo: 'icmp' });
   const out = [L(`  ${col('SEQ', 4)}${col('HOST', 41)}${col('SIZE', 5)}${col('TTL', 4)}${col('TIME', 11)}STATUS`)];
   for (let i = 0; i < n; i++) {
     if (tr.ok) out.push(L(`  ${col(i, 4)}${col(ip, 41)}${col(56, 5)}${col(tr.internet ? 117 : 128, 4)}${col(tr.internet ? `${13 + (i % 3)}ms` : '0ms', 11)}`, 'ok', true));

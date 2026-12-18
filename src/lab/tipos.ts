@@ -6,7 +6,7 @@
  */
 import type { TipoEquipamento } from '../lib/visuais';
 
-export type Sistema = 'windows' | 'windows-server' | 'routeros' | 'roteador-web' | 'celular' | 'impressora' | 'nenhum';
+export type Sistema = 'windows' | 'windows-server' | 'routeros' | 'roteador-web' | 'celular' | 'impressora' | 'linux' | 'nuvem' | 'nenhum';
 
 export interface ConfigIP {
   modo: 'dhcp' | 'estatico';
@@ -126,6 +126,71 @@ export interface Servidor {
   ad?: { dominio: string; usuarios: { login: string; nome: string; grupos: string[] }[]; grupos: string[] };
 }
 
+/* ============ Nuvem ============ */
+
+export type TipoRegra = 'SSH' | 'HTTP' | 'HTTPS' | 'RDP' | 'ICMP' | 'TCP personalizado';
+
+/** Regra de entrada do grupo de segurança: o que pode chegar na VM, de onde. */
+export interface RegraSG {
+  tipo: TipoRegra;
+  protocolo: 'tcp' | 'icmp';
+  porta?: number;
+  /** CIDR de origem: 0.0.0.0/0 é a internet inteira. */
+  origem: string;
+  descricao?: string;
+}
+
+export interface GrupoSeguranca {
+  id: string;
+  nome: string;
+  descricao: string;
+  regras: RegraSG[];
+}
+
+export interface SubRede {
+  id: string;
+  nome: string;
+  cidr: string;
+  /** Tem rota 0.0.0.0/0 para o internet gateway. */
+  publica: boolean;
+}
+
+/** A conta no provedor de nuvem (fica no equipamento "nuvem" do desenho). */
+export interface Nuvem {
+  provedor: string;
+  /** Endereço do console web. */
+  console: string;
+  conta: string;
+  regiao: string;
+  vpc: { id: string; nome: string; cidr: string; subredes: SubRede[] };
+  grupos: GrupoSeguranca[];
+  /** Pares de chaves criados (o .pem foi baixado no PC de quem criou). */
+  chaves: string[];
+  usuarios: { login: string; nome: string; mfa: boolean; admin: boolean }[];
+  /** MFA ligado na conta root. */
+  rootMfa: boolean;
+  /** Onde as VMs novas aparecem no desenho, em ordem. */
+  vagas: [number, number][];
+}
+
+export interface MaquinaVirtual {
+  nuvem: string;
+  imagem: 'ubuntu' | 'windows';
+  tamanho: string;
+  subrede: string;
+  ipPrivado: string;
+  ipPublico?: string;
+  grupos: string[];
+  chave?: string;
+  estado: 'executando' | 'parada';
+  /** Pacotes instalados pelo apt (ex.: nginx). */
+  pacotes: string[];
+  /** Serviços parados à mão (systemctl stop). */
+  parados: string[];
+  /** Ficou com o SSH aberto para a internet inteira: os robôs tentaram entrar (aparece no auth.log). */
+  exposta?: boolean;
+}
+
 export interface Dispositivo {
   id: string;
   tipo: TipoEquipamento;
@@ -151,6 +216,14 @@ export interface Dispositivo {
   provedor?: { modo: 'dhcp' | 'pppoe' | 'fixo'; usuario?: string; plano?: string };
   /** Linhas extras embaixo do nome no desenho. */
   nota?: string;
+  /** Conta do provedor de nuvem (equipamento "nuvem"). */
+  nuvem?: Nuvem;
+  /** Máquina virtual criada na nuvem. */
+  vm?: MaquinaVirtual;
+  /** Celular com app autenticador (MFA): o código muda a cada 30 s. */
+  autenticador?: { conta: string; segredo: number }[];
+  /** Hosts SSH em que já confiou (known_hosts do PC). */
+  hostsConhecidos?: string[];
 }
 
 export interface Cabo {
@@ -206,7 +279,23 @@ export interface Resultado {
 
 /* ============ O laboratório ============ */
 
-export type Tela = 'terminal' | 'rede' | 'arquivos' | 'impressoras' | 'sessao' | 'pastas' | 'usuarios' | 'winbox' | 'painel' | 'portas' | 'provedor' | 'navegador' | 'traseira' | 'celular';
+export type Tela =
+  | 'terminal'
+  | 'rede'
+  | 'arquivos'
+  | 'impressoras'
+  | 'sessao'
+  | 'pastas'
+  | 'usuarios'
+  | 'winbox'
+  | 'painel'
+  | 'portas'
+  | 'provedor'
+  | 'navegador'
+  | 'traseira'
+  | 'celular'
+  | 'vpc'
+  | 'vm';
 
 export interface Contexto {
   rede: Rede;
@@ -237,7 +326,7 @@ export interface Laboratorio {
   nivel: 'basico' | 'intermediario' | 'avancado';
   icone: TipoEquipamento;
   /** Grupo na lista de laboratórios. */
-  trilha: 'computadores' | 'roteadores' | 'servidores';
+  trilha: 'computadores' | 'roteadores' | 'servidores' | 'nuvem' | 'monitoramento';
   ordem: number;
   /** A história do chamado, em Markdown. */
   historia: string;

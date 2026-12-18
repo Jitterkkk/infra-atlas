@@ -38,6 +38,13 @@ function linhasDe(r: Rede, d: Dispositivo): { texto: string; classe?: string }[]
     out.push(wan ? { texto: `WAN ${wan.ip}`, classe: 'ok' } : { texto: 'sem internet', classe: 'alerta' });
     return out;
   }
+  if (d.vm) {
+    const parada = d.vm.estado !== 'executando';
+    out.push(d.vm.ipPublico ? { texto: d.vm.ipPublico, classe: parada ? 'apagado' : 'ok' } : { texto: 'sem IP público', classe: 'alerta' });
+    out.push(parada ? { texto: 'parada', classe: 'apagado' } : { texto: `privado ${d.vm.ipPrivado}`, classe: 'nota' });
+    return out;
+  }
+  if (d.nuvem) return [{ texto: d.nuvem.vpc.cidr }, { texto: d.nuvem.provedor, classe: 'nota' }];
   if (d.roteador) {
     const ends = d.roteador.enderecos.slice(0, 2);
     if (!ends.length) out.push({ texto: 'sem IP', classe: 'alerta' });

@@ -141,7 +141,7 @@ function ping(r: Rede, d: Dispositivo, t: string[]): Resultado {
     );
   }
   const ip = dns.ip;
-  const tr = rastrear(r, d.id, ip);
+  const tr = rastrear(r, d.id, ip, { protocolo: 'icmp' });
   const out: LinhaSaida[] = [L(''), L(`Disparando ${ehIP(alvo) ? ip : `${alvo} [${ip}]`} com 32 bytes de dados:`)];
   let recebidos = 0;
   for (let i = 0; i < n; i++) {
@@ -175,7 +175,7 @@ function tracert(r: Rede, d: Dispositivo, t: string[]): Resultado {
   if (!alvo) return finalizar(r, [L('Uso: tracert <endereço ou nome>', 'dica')]);
   const dns = resolver(r, d.id, alvo, true);
   if (!dns.ok || !dns.ip) return finalizar(r, [L(`Não foi possível resolver o nome do sistema de destino ${alvo}.`, 'erro')], [{ tipo: 'tracert', disp: d.id, ok: false, alvo }]);
-  const tr = rastrear(r, d.id, dns.ip);
+  const tr = rastrear(r, d.id, dns.ip, { protocolo: 'icmp' });
   const out: LinhaSaida[] = [L(''), L(`Rastreando a rota para ${ehIP(alvo) ? dns.ip : `${alvo} [${dns.ip}]`}`), L('com no máximo 30 saltos:'), L('')];
   const saltos = tr.ok ? (tr.saltos.length ? tr.saltos : [dns.ip]) : tr.saltos;
   saltos.forEach((s, i) => {
@@ -233,7 +233,7 @@ function testNetConnection(r: Rede, d: Dispositivo, t: string[]): Resultado {
   }
   const minha = d.ip?.ip ?? '';
   if (!porta) {
-    const tr = rastrear(r, d.id, dns.ip);
+    const tr = rastrear(r, d.id, dns.ip, { protocolo: 'icmp' });
     const out = [
       ...(tr.ok ? [] : [L(`AVISO: Ping to ${dns.ip} failed with status: TimedOut`, 'aviso')]),
       L(''),

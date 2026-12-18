@@ -4,7 +4,7 @@
  * usuário tem permissão na pasta. Não é um simulador completo de rede: é o
  * suficiente para os laboratórios se comportarem como uma rede de escritório.
  */
-import { ehIP, ehPrivado, ipPublicoDoNome, mesmaRede, noIntervalo, paraNumero, paraIP, redeDe } from './ip';
+import { ehIP, ehPrivado, ipPublicoDoNome, lerCidr, mesmaRede, noIntervalo, paraNumero, paraIP, redeDe } from './ip';
 import type { Cabo, Dispositivo, EtapaAnimacao, EventoLab, NivelNtfs, NivelPermissao, Pasta, Rede, Roteador } from './tipos';
 
 export const clonar = (r: Rede): Rede => structuredClone(r);
@@ -383,12 +383,20 @@ export interface Rastreio {
   saltos: string[];
   /** Saiu para a internet? (tempo maior e TTL menor no ping). */
   internet: boolean;
+  /** Quem descartou o pacote no caminho (o grupo de segurança da nuvem). */
+  bloqueadoPor?: 'sg';
 }
 
 const juntar = (a: string[], b: string[]) => (a.length && b.length && a[a.length - 1] === b[0] ? [...a, ...b.slice(1)] : [...a, ...b]);
 
 /** Para onde o roteador manda um pacote que chegou nele. */
-function rotear(r: Rede, rt: Dispositivo, destino: string, origemPrivada: boolean, entrada: string | undefined, base: Rastreio): Rastreio {
+/** O que o pacote leva: protocolo e porta (o grupo de segurança da nuvem filtra por isso). */
+export interface Servico {
+  protocolo: 'tcp' | 'icmp';
+  porta?: number;
+}
+
+function rotear(r: Rede, rt: Dispositivo, destino: string, origemPrivada: boolean, entrada: string | undefined, base: Rastreio, servico?: Servico): Rastreio {
   const cfg = rt.roteador!;
   const ipEntrada = entrada ? cfg.enderecos.find((e) => e.interface === entrada)?.ip : undefined;
   // rede isolada (convidados): só sai para a internet, não entra nas outras redes nem no painel
@@ -424,16 +432,54 @@ function rotear(r: Rede, rt: Dispositivo, destino: string, origemPrivada: boolea
   const nat = cfg.nat.some((n) => n.chain === 'srcnat' && n.acao === 'masquerade' && (!n.outInterface || n.outInterface === saida.interface));
   if (origemPrivada && !nat) return { ...base, caminho, saltos, ok: false, erro: 'tempo-esgotado', internet: true };
   if (ehPrivado(destino)) return { ...base, caminho, saltos, ok: false, erro: 'tempo-esgotado', internet: true };
+  // VM na nuvem: atravessa o provedor, entra pelo internet gateway e passa pelo grupo de segurança
+  const vm = vmDoIpPublico(r, destino);
+  if (vm) {
+    const nuvem = vm.vm!.nuvem;
+    const ateNuvem = juntar(caminho, [idDoPonto(gw), nuvem]);
+    const fora = { ...base, caminho: ateNuvem, saltos: [...saltos, destino], ok: false, erro: 'tempo-esgotado' as const, internet: true };
+    const sub = disp(r, nuvem).nuvem?.vpc.subredes.find((x) => x.id === vm.vm!.subrede);
+    // sub-rede privada não tem rota para o internet gateway: o IP público não leva a lugar nenhum
+    if (!vm.ligado || vm.vm!.estado !== 'executando' || !sub?.publica) return fora;
+    // quem chega na VM é o IP público do escritório (o NAT do roteador trocou a origem)
+    if (servico && !sgPermite(r, vm.id, saida.ip, servico)) return { ...fora, bloqueadoPor: 'sg' };
+    return { ...base, caminho: [...ateNuvem, vm.id], saltos: [...saltos, destino], ok: true, alvo: vm.id, internet: true };
+  }
   return { ...base, caminho, saltos: destino === rota.gateway ? saltos : [...saltos, destino], ok: true, alvo: idDoPonto(gw), internet: true };
 }
 
+/* ============ Nuvem: IP público e grupo de segurança ============ */
+
+/** A VM que tem este IP público (o provedor faz o NAT 1:1 para o IP privado dela). */
+export function vmDoIpPublico(r: Rede, ip: string): Dispositivo | undefined {
+  return r.dispositivos.find((d) => d.vm?.ipPublico === ip);
+}
+
+/** A origem cabe no CIDR da regra? (0.0.0.0/0 = qualquer lugar) */
+export function cidrContem(cidr: string, ip: string): boolean {
+  const c = lerCidr(cidr.includes('/') ? cidr : `${cidr}/32`);
+  return !!c && ehIP(ip) && mesmaRede(c.ip, ip, c.prefixo);
+}
+
+/** O grupo de segurança deixa este pacote entrar na VM? Nada liberado = bloqueado (é assim na nuvem). */
+export function sgPermite(r: Rede, vmId: string, origem: string, servico: Servico): boolean {
+  const vm = disp(r, vmId).vm;
+  if (!vm) return true;
+  const conta = disp(r, vm.nuvem).nuvem!;
+  return conta.grupos
+    .filter((g) => vm.grupos.includes(g.id))
+    .some((g) =>
+      g.regras.some((x) => x.protocolo === servico.protocolo && (servico.protocolo === 'icmp' || x.porta === servico.porta) && cidrContem(x.origem, origem)),
+    );
+}
+
 /** O caminho de um pacote de `origemId` até `destino` (IP). */
-export function rastrear(r: Rede, origemId: string, destino: string): Rastreio {
+export function rastrear(r: Rede, origemId: string, destino: string, servico?: Servico): Rastreio {
   const o = disp(r, origemId);
   const base: Rastreio = { ok: false, caminho: [origemId], saltos: [], internet: false };
   if (!o.ligado) return { ...base, erro: 'falha-geral' };
 
-  if (o.roteador) return rotear(r, o, destino, false, undefined, base);
+  if (o.roteador) return rotear(r, o, destino, false, undefined, base, servico);
 
   if (!temLink(r, origemId) || !o.ip?.ip || o.ip.prefixo === undefined) return { ...base, erro: 'falha-geral' };
   const meu = o.ip.ip;
@@ -456,7 +502,7 @@ export function rastrear(r: Rede, origemId: string, destino: string): Rastreio {
   const g = disp(r, idDoPonto(gw));
   if (!g.roteador) return { ...base, caminho: ate, erro: 'tempo-esgotado' };
   const porta = gw.split(':')[1];
-  return rotear(r, g, destino, ehPrivado(meu), porta, { ...base, caminho: ate, saltos: [o.ip.gateway] });
+  return rotear(r, g, destino, ehPrivado(meu), porta, { ...base, caminho: ate, saltos: [o.ip.gateway] }, servico);
 }
 
 /** Animação de ida e volta de um rastreio. */
@@ -567,6 +613,13 @@ export function portaAberta(r: Rede, alvoId: string, porta: number): boolean {
   if (d.roteador) return [22, 8291].includes(porta);
   if (d.tipo === 'impressora') return [80, 443, 631, 9100].includes(porta);
   if (d.tipo === 'camera') return [80, 554].includes(porta);
+  if (d.vm) {
+    if (d.vm.estado !== 'executando') return false;
+    if (porta === 22) return d.vm.imagem !== 'windows' && !d.vm.parados.includes('ssh');
+    if (porta === 3389) return d.vm.imagem === 'windows';
+    if (porta === 80 || porta === 443) return d.vm.pacotes.includes('nginx') && !d.vm.parados.includes('nginx') && (porta === 80 || d.vm.pacotes.includes('certbot'));
+    return false;
+  }
   if (d.servidor) {
     if (porta === 3389 || porta === 5985) return true;
     if (porta === 445) return d.servidor.servicos.find((s) => s.nome === 'LanmanServer')?.rodando ?? true;
@@ -577,7 +630,7 @@ export function portaAberta(r: Rede, alvoId: string, porta: number): boolean {
 }
 
 export function testarPorta(r: Rede, origemId: string, ip: string, porta: number): { rastreio: Rastreio; aberta: boolean } {
-  const t = rastrear(r, origemId, ip);
+  const t = rastrear(r, origemId, ip, { protocolo: 'tcp', porta });
   return { rastreio: t, aberta: t.ok && !!t.alvo && portaAberta(r, t.alvo, porta) };
 }
 
