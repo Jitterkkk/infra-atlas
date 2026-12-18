@@ -7,7 +7,8 @@ export const impressoraDeRede: Laboratorio = {
   resumo: 'Ligue a impressora, fixe o IP no painel dela, teste a porta 9100 e instale no Windows até sair a página de teste.',
   nivel: 'basico',
   icone: 'impressora',
-  ordem: 3,
+  trilha: 'computadores',
+  ordem: 2,
   historia:
     'Chegou uma impressora laser nova para a recepção. O cabo já está no switch. O pedido: **"deixa ela funcionando no PC da recepção e que não pare de imprimir toda semana"**. Esse "toda semana" é a dica: impressora com IP que muda some do Windows.',
   relacionados: ['dhcp', 'endereco-ip', 'mascara-de-rede', 'ping-icmp', 'tcp-udp-portas', 'switch', 'comandos-de-rede'],

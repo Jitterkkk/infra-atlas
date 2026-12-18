@@ -1,13 +1,13 @@
 ---
 id: configuracao-basica-roteador
-titulo: Configuração básica de roteador (MikroTik e Cisco)
+titulo: Configuração básica de roteador (MikroTik, Cisco e Wi-Fi doméstico)
 tipo: procedimento
 categoria: equipamentos
 nivel: intermediario
-resumo: 'Do zero até a LAN navegando: IP na WAN e na LAN, rota padrão, NAT, DHCP, DNS e proteção do próprio roteador.'
-sinonimos: [configurar roteador, configurar mikrotik do zero, configuração inicial, setup roteador]
-tags: [mikrotik, cisco, configuracao]
-relacionados: [roteador, mikrotik-routeros, cisco-ios, nat, dhcp, gateway, firewall]
+resumo: 'Do zero até a LAN navegando: IP na WAN e na LAN, rota padrão, NAT, DHCP, DNS e proteção do próprio roteador. Inclui o roteador Wi-Fi comum, configurado pelo painel web.'
+sinonimos: [configurar roteador, configurar mikrotik do zero, configuração inicial, setup roteador, configurar roteador wifi, painel do roteador, 192.168.0.1]
+tags: [mikrotik, cisco, configuracao, wi-fi]
+relacionados: [roteador, mikrotik-routeros, cisco-ios, nat, dhcp, gateway, firewall, wi-fi, rede-de-visitantes]
 ---
 
 ## Quando usar
@@ -110,7 +110,35 @@ configure terminal
 write memory
 ```
 
-### 3. Testar
+### 3. Roteador Wi-Fi doméstico (painel web)
+
+Em loja, consultório e escritório pequeno o roteador costuma ser o Wi-Fi comum de prateleira, configurado pelo navegador. As marcas mudam o desenho, mas o caminho é quase sempre o mesmo:
+
+1. **Cabos**: o cabo da ONU/modem do provedor vai na porta **WAN** (normalmente azul ou escrita "Internet"). As portas **LAN** (amarelas) são para os computadores. ONU numa porta LAN é o erro clássico: o LED de internet nunca acende.
+2. **Endereço do painel**: ligue um notebook numa LAN, rode `ipconfig` e abra no navegador o **Gateway Padrão** (`192.168.0.1`, `192.168.1.1` ou `10.0.0.1` são os mais comuns). O endereço e a senha de fábrica também ficam na **etiqueta** embaixo do aparelho.
+3. **Senha do administrador**: o primeiro acesso pede para criar uma. Use `<SENHA_FORTE>` e guarde no cofre de senhas junto com o nome do cliente.
+4. **Internet (WAN)**: escolha o tipo de conexão. Fibra residencial e comercial costuma ser **PPPoE** (usuário e senha que estão no contrato ou na ficha de instalação); cabo e alguns modems entregam **IP dinâmico**; link dedicado usa **IP estático**. O botão "Detectar" da maioria dos painéis descobre o tipo sozinho.
+5. **Wi-Fi**: troque o nome de fábrica por um que identifique o lugar, segurança **WPA2/WPA3-Personal** (nunca "Aberta" ou WEP) e senha de 12 caracteres ou mais. Veja [[wi-fi]].
+6. **Desligue o WPS**: o PIN de 8 dígitos cai por força bruta em poucas horas.
+7. **Reserva de DHCP** para impressora, DVR e relógio de ponto: eles sempre pegam o mesmo IP sem precisar de IP fixo no aparelho. Veja [[dhcp]].
+8. **Rede de convidados** para clientes e visitantes, sem acesso à rede local. Veja [[rede-de-visitantes]].
+9. **Sistema**: atualize o firmware, desligue o gerenciamento remoto (acesso ao painel pela internet) e faça o backup da configuração.
+
+Os menus mudam de nome conforme a marca:
+
+| O que você procura | Nomes comuns no painel |
+|---|---|
+| Tipo de conexão do provedor | Internet, WAN, Rede > WAN |
+| Nome e senha do Wi-Fi | Wi-Fi, Wireless, Rede sem fio |
+| Faixa de IP e reservas | LAN, DHCP, Reserva de endereço |
+| Abrir porta para câmera ou sistema | Redirecionamento de portas, Servidor virtual, Port forwarding, NAT |
+| Wi-Fi de visitantes | Rede de convidados, Guest network |
+| Firmware, backup e reinício | Sistema, Ferramentas, Gerenciamento |
+
+> [!DICA]
+> Antes de redirecionar uma porta, olhe o IP da WAN no painel. Se começar com `100.64` a `100.127`, o provedor usa CGNAT e nenhum redirecionamento funciona: peça um IP público ao provedor. E nunca redirecione a porta do RDP (`3389`): para acessar computadores de fora, use [[vpn]].
+
+### 4. Testar
 
 Do próprio roteador e de um PC na LAN:
 
@@ -138,9 +166,11 @@ nslookup google.com
 - [ ] Serviços desnecessários desativados
 - [ ] SNMP liberado para o monitoramento (veja [[adicionar-host-zabbix]])
 - [ ] Backup da configuração final feito e anexado ao chamado
+- [ ] Roteador Wi-Fi: WPS desligado, Wi-Fi em WPA2/WPA3 e rede de convidados isolada
 
 ## Se der errado
 
+- **Painel diz "falha na autenticação PPPoE"** (LED de internet laranja): usuário ou senha do contrato digitados errado. Confira letra por letra, inclusive o que vem depois do `@`.
 - **Roteador não pinga o gateway do provedor**: IP/máscara errados na WAN, cabo na porta errada, ou o provedor ainda não ativou. Confira o [[arp]] da WAN.
 - **Roteador navega, PCs não**: falta o masquerade/NAT ou a interface de saída na regra está errada.
 - **PCs com `169.254`**: DHCP não está na interface certa. Veja [[dhcp]].

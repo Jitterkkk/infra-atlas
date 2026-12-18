@@ -98,7 +98,8 @@ export const pastaCompartilhada: Laboratorio = {
   resumo: 'Compartilhe a pasta do Financeiro no servidor, acerte as permissões por grupo no AD e mapeie a unidade F: no PC da usuária.',
   nivel: 'intermediario',
   icone: 'servidor',
-  ordem: 4,
+  trilha: 'servidores',
+  ordem: 6,
   historia:
     'Hoje as planilhas do Financeiro vivem no PC do João e circulam por e-mail e pendrive. Se o PC dele queimar, a empresa perde o fluxo de caixa. O gerente pediu: **"quero uma pasta do Financeiro no servidor, só o Financeiro entra, e a Ana (que acabou de chegar) precisa acessar"**.\n\nÉ para isso que serve o servidor de arquivos: um lugar só, com backup, onde quem entra é decidido por **grupo**, e não pessoa por pessoa.',
   relacionados: ['servidor-de-arquivos', 'criar-pasta-compartilhada', 'active-directory', 'windows-server', 'dns', 'tcp-udp-portas'],

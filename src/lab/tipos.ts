@@ -6,7 +6,7 @@
  */
 import type { TipoEquipamento } from '../lib/visuais';
 
-export type Sistema = 'windows' | 'windows-server' | 'routeros' | 'impressora' | 'nenhum';
+export type Sistema = 'windows' | 'windows-server' | 'routeros' | 'roteador-web' | 'celular' | 'impressora' | 'nenhum';
 
 export interface ConfigIP {
   modo: 'dhcp' | 'estatico';
@@ -39,6 +39,46 @@ export interface Roteador {
   dhcpServidores: { nome: string; interface: string; pool: string; desativado: boolean }[];
   dhcpClientes: { interface: string; desativado: boolean }[];
   leases: { ip: string; mac: string; host: string }[];
+  /** Portas físicas que viram uma interface só (o "switch" de 4 portas LAN + Wi-Fi do roteador doméstico). */
+  ponte?: { nome: string; portas: string[] };
+  /** Interfaces que não podem falar com as outras redes locais (rede de convidados). */
+  isolar?: string[];
+  /** Reserva de DHCP: este MAC sempre recebe este IP. */
+  reservas?: { mac: string; ip: string; host: string }[];
+  /** Redirecionamento de porta (dst-nat / servidor virtual): de fora, porta externa → IP interno e porta. */
+  encaminhamentos?: { nome: string; externa: number; ip: string; interna: number; protocolo: 'TCP' | 'UDP' | 'TCP/UDP' }[];
+  /** Cliente PPPoE na WAN (a senha não fica guardada, só se foi preenchida). */
+  pppoe?: { interface: string; usuario: string; temSenha: boolean; status: StatusPppoe };
+  /** O que só existe no painel web do roteador doméstico. */
+  web?: WebRoteador;
+}
+
+export type StatusPppoe = 'conectado' | 'falha-autenticacao' | 'sem-resposta';
+
+export type SegurancaWifi = 'aberta' | 'wep' | 'wpa2' | 'wpa2-wpa3' | 'wpa3';
+
+export interface WebRoteador {
+  marca: string;
+  modelo: string;
+  firmware: string;
+  /** Senha do painel criada no primeiro acesso (não guardamos a senha, só se já existe). */
+  senhaAdmin: boolean;
+  /** Passou pela configuração rápida. */
+  configurado: boolean;
+  wan: 'dhcp' | 'pppoe' | 'estatico';
+  wifi: {
+    ativo: boolean;
+    ssid2g: string;
+    ssid5g: string;
+    senha: string;
+    seguranca: SegurancaWifi;
+    canal2g: number | 'auto';
+    canal5g: number | 'auto';
+    wps: boolean;
+  };
+  convidados: { ativo: boolean; ssid: string; senha: string; acessoLocal: boolean };
+  /** Redes Wi-Fi dos vizinhos (aparecem na lista do celular). */
+  vizinhos: { ssid: string; sinal: number; canal: number }[];
 }
 
 export type NivelPermissao = 'Leitura' | 'Alteração' | 'Controle total';
@@ -103,6 +143,12 @@ export interface Dispositivo {
   sessao?: { usuario: string; grupos: string[] };
   unidades?: { letra: string; caminho: string }[];
   impressoras?: { nome: string; ip: string }[];
+  /** Rede Wi-Fi que o aparelho tenta usar (celular, notebook sem cabo). */
+  wifi?: { ssid: string; senha: string };
+  /** Está fora da empresa, no 4G: chega na internet sem passar pelo roteador. */
+  movel?: boolean;
+  /** Só no equipamento "internet": como o provedor entrega o link. */
+  provedor?: { modo: 'dhcp' | 'pppoe' | 'fixo'; usuario?: string; plano?: string };
   /** Linhas extras embaixo do nome no desenho. */
   nota?: string;
 }
@@ -115,6 +161,8 @@ export interface Cabo {
   portaA?: string;
   portaB?: string;
   conectado: boolean;
+  /** Ligação sem fio (Wi-Fi ou 4G): não tem plugue, conecta pelo SSID e pela senha. */
+  semFio?: boolean;
 }
 
 export interface Rede {
@@ -158,7 +206,7 @@ export interface Resultado {
 
 /* ============ O laboratório ============ */
 
-export type Tela = 'terminal' | 'rede' | 'arquivos' | 'impressoras' | 'sessao' | 'pastas' | 'usuarios' | 'winbox' | 'painel' | 'portas' | 'provedor';
+export type Tela = 'terminal' | 'rede' | 'arquivos' | 'impressoras' | 'sessao' | 'pastas' | 'usuarios' | 'winbox' | 'painel' | 'portas' | 'provedor' | 'navegador' | 'traseira' | 'celular';
 
 export interface Contexto {
   rede: Rede;
@@ -188,6 +236,8 @@ export interface Laboratorio {
   resumo: string;
   nivel: 'basico' | 'intermediario' | 'avancado';
   icone: TipoEquipamento;
+  /** Grupo na lista de laboratórios. */
+  trilha: 'computadores' | 'roteadores' | 'servidores';
   ordem: number;
   /** A história do chamado, em Markdown. */
   historia: string;

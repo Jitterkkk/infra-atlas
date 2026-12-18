@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { alternarEnergia, configurarIP } from '../../lab/acoes';
 import { mascaraDe, redeDe } from '../../lab/ip';
-import { portasDoSwitch, PROVEDOR, temLink } from '../../lab/rede';
+import { portasDoSwitch, PROVEDOR, provedorDaRede, temLink } from '../../lab/rede';
+import type { Rede } from '../../lab/tipos';
 import { nomeDe } from './Topologia';
 import { validarIP, type PropsTela } from './TelasWindows';
 
@@ -249,7 +250,35 @@ export function TelaPortas({ rede, d }: PropsTela) {
 
 /* ============ Internet / provedor ============ */
 
-export function TelaProvedor() {
+export function TelaProvedor({ rede }: { rede: Rede }) {
+  const prov = provedorDaRede(rede);
+  if (prov.modo === 'pppoe') {
+    return (
+      <div className="contrato">
+        <div className="contrato-topo">
+          <strong>Ficha de instalação</strong>
+          <span>Internet fibra óptica · {prov.plano ?? 'plano residencial'}</span>
+        </div>
+        <dl>
+          <dt>Tipo de conexão</dt>
+          <dd>PPPoE (o roteador faz login no provedor)</dd>
+          <dt>Usuário PPPoE</dt>
+          <dd>
+            <code>{prov.usuario}</code>
+          </dd>
+          <dt>Senha PPPoE</dt>
+          <dd>a do contrato · no laboratório, qualquer uma serve</dd>
+          <dt>Equipamento</dt>
+          <dd>ONU em modo bridge (o Wi-Fi e o NAT ficam no seu roteador)</dd>
+          <dt>Suporte do provedor</dt>
+          <dd>tenha o CPF/CNPJ do titular em mãos</dd>
+        </dl>
+        <p className="win-exemplo">
+          O usuário tem que ser digitado igualzinho, com o @ e tudo. Um caractere errado e o provedor recusa o login (o LED Internet do roteador fica laranja).
+        </p>
+      </div>
+    );
+  }
   return (
     <div className="win-janela">
       <div className="win-titulo">Dados do link (enviados pelo provedor)</div>

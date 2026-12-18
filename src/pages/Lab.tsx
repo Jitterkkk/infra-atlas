@@ -15,6 +15,8 @@ import { nomeDe, Topologia, type Animacao } from '../components/lab/Topologia';
 import { TelaArquivos, TelaImpressoras, TelaRede, TelaSessao } from '../components/lab/TelasWindows';
 import { PainelServidor, TelaPastas, TelaUsuarios } from '../components/lab/TelasServidor';
 import { PainelImpressora, TelaPortas, TelaProvedor, TelaWinbox } from '../components/lab/TelasRede';
+import { TelaCelular, TelaNavegador, type Memoria } from '../components/lab/Navegador';
+import { PainelDvr, PainelOnu, TelaTraseira } from '../components/lab/RoteadorWeb';
 import { NaoEncontrado } from './NaoEncontrado';
 
 interface EstadoTerminal {
@@ -37,12 +39,17 @@ const ROTULO_TELA: Record<Tela, string> = {
   painel: 'Painel',
   portas: 'Portas',
   provedor: 'Dados do link',
+  navegador: 'Navegador',
+  traseira: 'Traseira e LEDs',
+  celular: 'Celular',
 };
 
 const SISTEMA: Record<Dispositivo['sistema'], string> = {
   windows: 'Windows 11',
   'windows-server': 'Windows Server 2022',
   routeros: 'MikroTik RouterOS',
+  'roteador-web': 'Roteador Wi-Fi · configura pelo navegador',
+  celular: 'Celular',
   impressora: 'Impressora de rede',
   nenhum: '',
 };
@@ -78,6 +85,8 @@ function Bancada({ lab, recomecar }: { lab: Laboratorio; recomecar: () => void }
   const [toast, setToast] = useState<{ titulo: string; proxima?: string; chave: number } | null>(null);
   const feitos = useStore(labsFeitos);
   const janela = useRef<HTMLDivElement>(null);
+  /** Estado das telas que não pode sumir ao trocar de equipamento (navegador, celular). */
+  const memoria = useRef<Memoria>(new Map());
 
   const rede = estado.rede;
   const missao = lab.missoes[estado.atual] as Missao | undefined;
@@ -195,10 +204,27 @@ function Bancada({ lab, recomecar }: { lab: Laboratorio; recomecar: () => void }
       corpo = <TelaPortas key={d.id} {...props} />;
       break;
     case 'provedor':
-      corpo = <TelaProvedor />;
+      corpo = <TelaProvedor rede={rede} />;
       break;
     case 'painel':
-      corpo = d.impressora ? <PainelImpressora key={d.id} {...props} /> : d.servidor ? <PainelServidor key={d.id} {...props} /> : null;
+      corpo = d.impressora ? (
+        <PainelImpressora key={d.id} {...props} />
+      ) : d.servidor ? (
+        <PainelServidor key={d.id} {...props} />
+      ) : d.tipo === 'modem' ? (
+        <PainelOnu key={d.id} {...props} />
+      ) : d.tipo === 'camera' ? (
+        <PainelDvr key={d.id} {...props} />
+      ) : null;
+      break;
+    case 'navegador':
+      corpo = <TelaNavegador key={d.id} {...props} memoria={memoria.current} />;
+      break;
+    case 'traseira':
+      corpo = <TelaTraseira key={d.id} {...props} />;
+      break;
+    case 'celular':
+      corpo = <TelaCelular key={d.id} {...props} memoria={memoria.current} />;
       break;
   }
 
@@ -244,7 +270,16 @@ function Bancada({ lab, recomecar }: { lab: Laboratorio; recomecar: () => void }
               destacar={missao?.onde}
               animacao={anim}
               onSelecionar={(id) => abrir(id)}
-              onCabo={(id) => agir(alternarCabo(estadoRef.current.rede, id))}
+              onCabo={(id) => {
+                const atual = estadoRef.current.rede;
+                const c = atual.cabos.find((x) => x.id === id)!;
+                const pontas = [c.a, c.b].map((x) => atual.dispositivos.find((y) => y.id === x)!);
+                const rtWeb = pontas.find((x) => x.sistema === 'roteador-web');
+                // Wi-Fi não tem plugue: abre o aparelho. Cabo do roteador doméstico: escolhe a porta na traseira.
+                if (c.semFio) abrir(pontas.find((x) => !x.roteador && x.tipo !== 'internet')?.id ?? c.a);
+                else if (rtWeb) abrir(rtWeb.id, 'traseira');
+                else agir(alternarCabo(atual, id));
+              }}
             />
             <p className="lab-narracao" aria-live="polite">
               <Icone nome="raio" tamanho={14} /> {narracao}

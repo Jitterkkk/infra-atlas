@@ -57,6 +57,8 @@ export function telasDe(lab: Laboratorio, d: Dispositivo): Tela[] {
   if (definidas?.length) return definidas;
   if (d.tipo === 'switch') return ['portas'];
   if (d.tipo === 'internet') return ['provedor'];
+  if (d.sistema === 'roteador-web') return ['traseira'];
+  if (d.sistema === 'celular') return ['celular'];
   if (d.roteador) return ['winbox'];
   if (d.tipo === 'impressora') return ['painel'];
   return temTerminal(d) ? ['terminal'] : ['painel'];

@@ -7,6 +7,7 @@ export const pcNaRede: Laboratorio = {
   resumo: 'Do cabo desligado até navegar: veja o PC pedir IP ao DHCP e teste cada etapa como um técnico.',
   nivel: 'basico',
   icone: 'pc',
+  trilha: 'computadores',
   ordem: 1,
   historia:
     'Chegou um PC novo para a recepção. A recepcionista liga e diz: **"não tem internet"**. Antes de mexer em qualquer configuração, faça o que um técnico faz: confira o básico, de baixo para cima (cabo, IP, gateway, internet, DNS).',

@@ -9,7 +9,8 @@ export const roteadorDoZero: Laboratorio = {
   resumo: 'Roteador zerado, link do provedor na mão: IP, rota, DNS, DHCP e NAT, comando por comando, até o PC navegar.',
   nivel: 'intermediario',
   icone: 'roteador',
-  ordem: 2,
+  trilha: 'roteadores',
+  ordem: 5,
   historia:
     'Uma loja nova vai abrir. O provedor instalou o link e mandou os dados (clique na **Internet** no desenho para ver). O MikroTik está **zerado** e o PC da loja ficou com um IP 169.254.x.x, porque ninguém entrega IP ainda. Configure o roteador pelo terminal até o PC navegar.',
   relacionados: ['configuracao-basica-roteador', 'mikrotik-routeros', 'roteador', 'gateway', 'dhcp', 'nat', 'dns', 'tabela-de-roteamento'],

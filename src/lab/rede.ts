@@ -18,7 +18,13 @@ export function disp(r: Rede, id: string): Dispositivo {
 /** O provedor: gateway e DHCP da WAN do roteador. */
 export const PROVEDOR = { gateway: '203.0.113.1', ipCliente: '203.0.113.2', prefixo: 30, dns: ['8.8.8.8', '1.1.1.1'] };
 
-const transparente = (d: Dispositivo) => d.tipo === 'switch' || d.tipo === 'ap' || d.tipo === 'patch';
+// a ONU/modem em modo bridge também só repassa: quem fala com o provedor é o roteador
+const transparente = (d: Dispositivo) => d.tipo === 'switch' || d.tipo === 'ap' || d.tipo === 'patch' || d.tipo === 'modem';
+
+/** Porta física → interface lógica (LAN1 vira LAN quando as portas estão em ponte). */
+export function interfaceLogica(rt: Roteador, porta: string): string {
+  return rt.ponte?.portas.includes(porta) ? rt.ponte.nome : porta;
+}
 
 /* ============ Camada 2: cabos e switches ============ */
 
@@ -27,19 +33,27 @@ type Ponto = string;
 
 function pontoDaPonta(r: Rede, id: string, porta?: string): Ponto {
   const d = disp(r, id);
-  return d.roteador && porta ? `${id}:${porta}` : id;
+  return d.roteador && porta ? `${id}:${interfaceLogica(d.roteador, porta)}` : id;
 }
 
 const idDoPonto = (p: Ponto) => p.split(':')[0];
 
+/** A ponte do roteador doméstico (LAN1–4 + Wi-Fi) é um switch dentro dele: o pacote atravessa. */
+function ehPonte(r: Rede, p: Ponto): boolean {
+  const [id, porta] = p.split(':');
+  return !!porta && disp(r, id).roteador?.ponte?.nome === porta;
+}
+
 /** Cabos ligados nas duas pontas, a partir de um ponto. */
 function cabosDe(r: Rede, p: Ponto): { outro: Ponto; cabo: Cabo }[] {
   const [id, porta] = p.split(':');
+  const rt = porta ? disp(r, id).roteador : undefined;
+  const bate = (p2?: string) => !porta || (!!p2 && (rt ? interfaceLogica(rt, p2) : p2) === porta);
   const saida: { outro: Ponto; cabo: Cabo }[] = [];
   for (const c of r.cabos) {
     if (!c.conectado) continue;
-    if (c.a === id && (!porta || c.portaA === porta)) saida.push({ outro: pontoDaPonta(r, c.b, c.portaB), cabo: c });
-    else if (c.b === id && (!porta || c.portaB === porta)) saida.push({ outro: pontoDaPonta(r, c.a, c.portaA), cabo: c });
+    if (c.a === id && bate(c.portaA)) saida.push({ outro: pontoDaPonta(r, c.b, c.portaB), cabo: c });
+    else if (c.b === id && bate(c.portaB)) saida.push({ outro: pontoDaPonta(r, c.a, c.portaA), cabo: c });
   }
   return saida;
 }
@@ -63,7 +77,7 @@ function caminhoL2(r: Rede, de: Ponto, para: Ponto): string[] | null {
         }
         return lista.map(idDoPonto);
       }
-      if (transparente(disp(r, idDoPonto(outro)))) fila.push(outro);
+      if (transparente(disp(r, idDoPonto(outro))) || ehPonte(r, outro)) fila.push(outro);
     }
   }
   return null;
@@ -80,15 +94,30 @@ function segmento(r: Rede, de: Ponto): Ponto[] {
       if (vistos.has(outro)) continue;
       vistos.add(outro);
       if (transparente(disp(r, idDoPonto(outro)))) fila.push(outro);
-      else pontos.push(outro);
+      else {
+        pontos.push(outro);
+        // o roteador responde pelo IP dele e, pela ponte, deixa ver os outros aparelhos da LAN
+        if (ehPonte(r, outro)) fila.push(outro);
+      }
     }
   }
   return pontos;
 }
 
-/** A placa de rede do equipamento tem link (cabo ligado em algo)? */
+/** A placa de rede do equipamento tem link (cabo ligado em algo)? Com `porta`, olha aquela porta física. */
 export function temLink(r: Rede, id: string, porta?: string): boolean {
-  return cabosDe(r, porta ? `${id}:${porta}` : id).length > 0;
+  if (!porta) return cabosDe(r, id).length > 0;
+  return r.cabos.some((c) => c.conectado && ((c.a === id && c.portaA === porta) || (c.b === id && c.portaB === porta)));
+}
+
+/** Caminho físico entre um equipamento (ou uma interface do roteador) e outro, para animar. */
+export function caminhoFisico(r: Rede, deId: string, interfaceDe: string | undefined, paraId: string): string[] {
+  return caminhoL2(r, interfaceDe ? `${deId}:${interfaceDe}` : deId, paraId) ?? [deId, paraId];
+}
+
+/** O equipamento "internet" e como o provedor entrega o link. */
+export function provedorDaRede(r: Rede): { modo: 'dhcp' | 'pppoe' | 'fixo'; usuario?: string; plano?: string } {
+  return r.dispositivos.find((d) => d.tipo === 'internet')?.provedor ?? { modo: 'dhcp' };
 }
 
 /** Porta do switch onde o equipamento está, para o desenho das portas. */
@@ -164,6 +193,10 @@ function servidorDhcp(r: Rede, hostId: string): { rt: Dispositivo; porta: string
       rt,
       porta,
       ofertar(mac, host) {
+        const reserva = cfg.reservas?.find((x) => x.mac.toLowerCase() === mac.toLowerCase());
+        if (reserva) {
+          cfg.leases = [...cfg.leases.filter((l) => l.mac !== mac && l.ip !== reserva.ip), { ip: reserva.ip, mac, host }];
+        }
         const existente = cfg.leases.find((l) => l.mac === mac);
         let ip = existente?.ip;
         if (!ip) {
@@ -227,17 +260,70 @@ export function renovarDhcp(r: Rede, hostId: string): { ok: boolean; animacao: E
   };
 }
 
-/** WAN do roteador por DHCP do provedor. */
-function atualizarDhcpCliente(r: Rede, rt: Dispositivo) {
+const alcancaProvedor = (r: Rede, rt: Dispositivo, iface: string) => segmento(r, `${rt.id}:${iface}`).some((p) => disp(r, idDoPonto(p)).tipo === 'internet');
+
+/** WAN do roteador: IP do provedor por DHCP ou por PPPoE (usuário e senha do contrato). */
+function atualizarWan(r: Rede, rt: Dispositivo) {
   const cfg = rt.roteador!;
+  const prov = provedorDaRede(r);
   cfg.enderecos = cfg.enderecos.filter((e) => !e.dinamico);
   cfg.rotas = cfg.rotas.filter((x) => !x.dinamica);
-  for (const c of cfg.dhcpClientes) {
-    if (c.desativado) continue;
-    const provedor = segmento(r, `${rt.id}:${c.interface}`).some((p) => disp(r, idDoPonto(p)).tipo === 'internet');
-    if (!provedor) continue;
-    cfg.enderecos.push({ ip: PROVEDOR.ipCliente, prefixo: PROVEDOR.prefixo, interface: c.interface, dinamico: true });
+  const pegar = (iface: string) => {
+    cfg.enderecos.push({ ip: PROVEDOR.ipCliente, prefixo: PROVEDOR.prefixo, interface: iface, dinamico: true });
     cfg.rotas.push({ destino: '0.0.0.0/0', gateway: PROVEDOR.gateway, dinamica: true });
+  };
+  for (const c of cfg.dhcpClientes) {
+    if (c.desativado || prov.modo !== 'dhcp' || !alcancaProvedor(r, rt, c.interface)) continue;
+    pegar(c.interface);
+  }
+  if (cfg.pppoe) {
+    const p = cfg.pppoe;
+    const certo = p.temSenha && !!prov.usuario && p.usuario.trim().toLowerCase() === prov.usuario.toLowerCase();
+    if (!alcancaProvedor(r, rt, p.interface) || prov.modo !== 'pppoe') p.status = 'sem-resposta';
+    else if (!certo) p.status = 'falha-autenticacao';
+    else {
+      p.status = 'conectado';
+      pegar(p.interface);
+    }
+  }
+}
+
+/** DNS que o provedor entrega (DHCP na WAN ou PPPoE conectado). */
+export function usaDnsDoProvedor(cfg: Roteador): boolean {
+  return cfg.dhcpClientes.some((c) => !c.desativado) || cfg.pppoe?.status === 'conectado';
+}
+
+/* ============ Wi-Fi ============ */
+
+/** Em qual interface do roteador um aparelho entra com este SSID e senha (ou null). */
+export function redeWifi(rt: Roteador, wifi?: { ssid: string; senha: string }): { iface: string; senhaErrada?: boolean } | null {
+  const w = rt.web;
+  if (!w || !wifi) return null;
+  const confere = (senha: string, aberta: boolean) => aberta || senha === wifi.senha;
+  if (w.wifi.ativo && (wifi.ssid === w.wifi.ssid2g || wifi.ssid === w.wifi.ssid5g)) {
+    return confere(w.wifi.senha, w.wifi.seguranca === 'aberta') ? { iface: 'WIFI' } : { iface: 'WIFI', senhaErrada: true };
+  }
+  if (w.convidados.ativo && wifi.ssid === w.convidados.ssid) {
+    return confere(w.convidados.senha, !w.convidados.senha) ? { iface: 'CONVIDADOS' } : { iface: 'CONVIDADOS', senhaErrada: true };
+  }
+  return null;
+}
+
+/** Liga ou solta as conexões sem fio conforme o SSID e a senha de cada aparelho. */
+function atualizarWifi(r: Rede) {
+  for (const c of r.cabos) {
+    if (!c.semFio) continue;
+    const a = disp(r, c.a);
+    const b = disp(r, c.b);
+    if (a.movel || b.movel) {
+      c.conectado = a.ligado && b.ligado;
+      continue;
+    }
+    const [cliente, rt] = b.roteador ? [a, b] : [b, a];
+    const lado = rt === b ? 'portaB' : 'portaA';
+    const ok = rt.ligado && cliente.ligado && rt.roteador ? redeWifi(rt.roteador, cliente.wifi) : null;
+    c.conectado = !!ok && !ok.senhaErrada;
+    if (ok && !ok.senhaErrada) c[lado] = ok.iface;
   }
 }
 
@@ -255,7 +341,8 @@ function ipDhcpValido(r: Rede, d: Dispositivo): boolean {
  * sem IP válido pede de novo (é o que o Windows faz sozinho). Devolve a animação.
  */
 export function recalcular(r: Rede): { animacao: EtapaAnimacao[]; eventos: EventoLab[] } {
-  for (const d of r.dispositivos) if (d.roteador && d.ligado) atualizarDhcpCliente(r, d);
+  atualizarWifi(r);
+  for (const d of r.dispositivos) if (d.roteador && d.ligado) atualizarWan(r, d);
   const animacoes: EtapaAnimacao[][] = [];
   const eventos: EventoLab[] = [];
   for (const d of r.dispositivos) {
@@ -304,10 +391,17 @@ const juntar = (a: string[], b: string[]) => (a.length && b.length && a[a.length
 function rotear(r: Rede, rt: Dispositivo, destino: string, origemPrivada: boolean, entrada: string | undefined, base: Rastreio): Rastreio {
   const cfg = rt.roteador!;
   const ipEntrada = entrada ? cfg.enderecos.find((e) => e.interface === entrada)?.ip : undefined;
-  if (cfg.enderecos.some((e) => e.ip === destino)) return { ...base, ok: true, alvo: rt.id };
+  // rede isolada (convidados): só sai para a internet, não entra nas outras redes nem no painel
+  const isolada = !!entrada && !!cfg.isolar?.includes(entrada);
+  const doRoteador = cfg.enderecos.find((e) => e.ip === destino);
+  if (doRoteador) {
+    if (isolada && doRoteador.interface !== entrada) return { ...base, ok: false, erro: 'tempo-esgotado' };
+    return { ...base, ok: true, alvo: rt.id };
+  }
 
   // rede ligada direto numa porta
   const direta = cfg.enderecos.find((e) => mesmaRede(e.ip, destino, e.prefixo));
+  if (direta && isolada && direta.interface !== entrada) return { ...base, ok: false, erro: 'tempo-esgotado' };
   if (direta) {
     const dono = donoNoSegmento(r, `${rt.id}:${direta.interface}`, destino);
     if (!dono) return { ...base, ok: false, erro: 'tempo-esgotado' };
@@ -412,7 +506,7 @@ export function resolver(r: Rede, origemId: string, nome: string, netbios = fals
   const dominio = r.dominio?.toLowerCase();
   const ehInterno = curto || (!!dominio && nome.toLowerCase().endsWith(dominio)) || nome.toLowerCase().endsWith('.local');
 
-  const servidores = servidorForcado ? [servidorForcado] : o.roteador ? [...o.roteador.dns.servidores, ...(o.roteador.dhcpClientes.some((c) => !c.desativado) ? PROVEDOR.dns : [])] : (o.ip?.dns ?? []);
+  const servidores = servidorForcado ? [servidorForcado] : o.roteador ? [...o.roteador.dns.servidores, ...(usaDnsDoProvedor(o.roteador) ? PROVEDOR.dns : [])] : (o.ip?.dns ?? []);
   const viaNetbios = (): RespostaDns | null => {
     if (!netbios || !curto) return null;
     const alvo = nomeInterno(r, nome);
@@ -434,7 +528,7 @@ export function resolver(r: Rede, origemId: string, nome: string, netbios = fals
     const cfg = dono.roteador;
     if (dono.id !== origemId && !cfg.dns.remoto) return { ...base, ok: false, erro: 'recusado' };
     if (ehInterno) return viaNetbios() ?? { ...base, ok: false, erro: 'nao-existe' };
-    const acima = [...cfg.dns.servidores, ...(cfg.dhcpClientes.some((c) => !c.desativado) ? PROVEDOR.dns : [])];
+    const acima = [...cfg.dns.servidores, ...(usaDnsDoProvedor(cfg) ? PROVEDOR.dns : [])];
     if (!acima.length || !acima.some((s) => rastrear(r, dono.id, s).ok)) return { ...base, ok: false, erro: 'tempo-esgotado' };
     return { ...base, ok: true, ip: ipPublicoDoNome(nome), nome };
   }
@@ -469,8 +563,10 @@ export function portaAberta(r: Rede, alvoId: string, porta: number): boolean {
   const d = disp(r, alvoId);
   if (!d.ligado) return false;
   if (d.tipo === 'internet') return [80, 443].includes(porta);
+  if (d.sistema === 'roteador-web') return [53, 80, 443].includes(porta);
   if (d.roteador) return [22, 8291].includes(porta);
   if (d.tipo === 'impressora') return [80, 443, 631, 9100].includes(porta);
+  if (d.tipo === 'camera') return [80, 554].includes(porta);
   if (d.servidor) {
     if (porta === 3389 || porta === 5985) return true;
     if (porta === 445) return d.servidor.servicos.find((s) => s.nome === 'LanmanServer')?.rodando ?? true;

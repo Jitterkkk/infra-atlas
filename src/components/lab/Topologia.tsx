@@ -31,12 +31,20 @@ export const nomeDe = (d: Dispositivo) => d.roteador?.identidade ?? d.nome;
 function linhasDe(r: Rede, d: Dispositivo): { texto: string; classe?: string }[] {
   const out: { texto: string; classe?: string }[] = [];
   if (!d.ligado) return [{ texto: 'desligado', classe: 'apagado' }];
+  if (d.sistema === 'roteador-web' && d.roteador) {
+    const lan = d.roteador.enderecos.find((e) => e.interface === 'LAN');
+    const wan = d.roteador.enderecos.find((e) => e.dinamico);
+    if (lan) out.push({ texto: `LAN ${lan.ip}` });
+    out.push(wan ? { texto: `WAN ${wan.ip}`, classe: 'ok' } : { texto: 'sem internet', classe: 'alerta' });
+    return out;
+  }
   if (d.roteador) {
     const ends = d.roteador.enderecos.slice(0, 2);
     if (!ends.length) out.push({ texto: 'sem IP', classe: 'alerta' });
     ends.forEach((e) => out.push({ texto: `${e.interface} ${e.ip}` }));
   } else if (d.ip) {
-    if (!temLink(r, d.id)) out.push({ texto: 'sem cabo', classe: 'erro' });
+    const semFio = r.cabos.some((c) => c.semFio && (c.a === d.id || c.b === d.id));
+    if (!temLink(r, d.id)) out.push({ texto: semFio ? 'sem Wi-Fi' : 'sem cabo', classe: 'erro' });
     else if (!d.ip.ip) out.push({ texto: 'sem IP', classe: 'alerta' });
     else out.push({ texto: d.ip.ip, classe: d.ip.apipa ? 'alerta' : 'ok' });
   }
@@ -156,6 +164,42 @@ export function Topologia({
           });
           const nomeA = nomeDe(a);
           const nomeB = nomeDe(b);
+          if (c.semFio) {
+            const movel = a.movel || b.movel;
+            const cliente = a.roteador || a.tipo === 'internet' ? b : a;
+            return (
+              <g key={c.id}>
+                <line x1={pa.x} y1={pa.y} x2={pb.x} y2={pb.y} className={`cabo lab-sem-fio${c.conectado ? ' ligado' : ''}${ativo ? ' ativo' : ''}`} />
+                <g
+                  className={`lab-plugue lab-plugue-wifi${c.conectado ? ' ligado' : ''}`}
+                  transform={`translate(${meio.x} ${meio.y})`}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={movel ? `${nomeDe(cliente)} usa o 4G` : `Wi-Fi de ${nomeDe(cliente)}: ${c.conectado ? 'conectado' : 'desconectado'}. Abrir o aparelho.`}
+                  onClick={() => onCabo(c.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onCabo(c.id);
+                    }
+                  }}
+                >
+                  <title>{movel ? 'Dados móveis da operadora' : c.conectado ? 'Conectado no Wi-Fi' : 'Sem Wi-Fi: abra o celular e conecte'}</title>
+                  <circle r={12} />
+                  {movel ? (
+                    <text y={4} className="lab-4g">
+                      4G
+                    </text>
+                  ) : (
+                    <g className="lab-plugue-icone" transform="translate(0 2)">
+                      <path d="M-6.5-2.5a9.2 9.2 0 0 1 13 0M-4-.1a5.6 5.6 0 0 1 8 0" />
+                      <circle r={1.2} cy={2.6} />
+                    </g>
+                  )}
+                </g>
+              </g>
+            );
+          }
           return (
             <g key={c.id}>
               <line x1={pa.x} y1={pa.y} x2={pb.x} y2={pb.y} className={`cabo${c.conectado ? '' : ' lab-cabo-solto'}${ativo ? ' ativo' : ''}`} />

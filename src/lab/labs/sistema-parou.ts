@@ -13,7 +13,8 @@ export const sistemaParou: Laboratorio = {
   resumo: 'Chamado urgente: o ERP não abre. Vá do ping à porta, do serviço ao log, ache o disco cheio e suba o banco de novo.',
   nivel: 'intermediario',
   icone: 'servidor',
-  ordem: 5,
+  trilha: 'servidores',
+  ordem: 7,
   historia:
     '8h da manhã. O Financeiro liga: **"o sistema não abre, dá erro de conexão com o banco de dados"**. Compras diz o mesmo. Quando vários usuários reclamam da mesma coisa, o problema quase nunca está no PC: está no servidor.\n\nO ERP roda no **SRV-ERP01** com o banco SQL Server. Os backups deveriam ir para o **NAS01**.',
   relacionados: ['servidor-fora-do-ar', 'disco-cheio-servidor', 'servicos-do-sistema', 'logs-do-sistema', 'tcp-udp-portas', 'backup', 'comandos-de-rede'],

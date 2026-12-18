@@ -15,7 +15,7 @@ e se conecta a outros termos (`IP → máscara → gateway → roteador → NAT 
 - **Procedimentos** com checklist que dá para marcar (fica salvo no navegador)
 - **Módulos**: trilhas em ordem, com progresso
 - **Mapa** interativo de como os assuntos se ligam
-- **Laboratório**: uma rede de mentira que se comporta como uma de verdade. Você liga cabos, digita comandos reais (Windows e MikroTik), configura impressora, compartilha pasta e conserta servidor, e vê os pacotes andando pelo desenho
+- **Laboratório**: uma rede de mentira que se comporta como uma de verdade. Você liga cabos, digita comandos reais (Windows e MikroTik), configura roteador Wi-Fi pelo painel web, impressora, pasta compartilhada e servidor, e vê os pacotes andando pelo desenho
 - **Desafios** em 5 níveis (Fundamentos, Suporte N1, N2, N3 e Projeto): provas com correção na hora, que destravam o próximo nível e guardam a data em que você passou
 - **Glossário** A–Z com filtros por categoria e tipo
 - Favoritos, vistos recentemente, tema claro/escuro
@@ -238,15 +238,19 @@ O GitHub Actions roda a mesma validação a cada push.
 
 ## Laboratório
 
-A aba **Laboratório** (`#/lab`) é para pôr a mão na massa. Cada laboratório é um chamado de escritório com missões em sequência. A rede aparece desenhada: clique num equipamento para abrir a tela dele, clique no plugue do meio do cabo para ligar ou desligar. Cada ação anima os pacotes no desenho (DHCP, ping, DNS, SMB, logon) e uma frase embaixo explica o que aconteceu.
+A aba **Laboratório** (`#/lab`) é para pôr a mão na massa. Cada laboratório é um chamado de escritório com missões em sequência, e a lista é dividida em trilhas (computadores e impressoras, roteadores, servidores). A rede aparece desenhada: clique num equipamento para abrir a tela dele, clique no plugue do meio do cabo para ligar ou desligar. Cada ação anima os pacotes no desenho (DHCP, ping, DNS, SMB, logon, PPPoE, NAT) e uma frase embaixo explica o que aconteceu.
 
-| Laboratório | Nível | O que você faz |
-|---|---|---|
-| Ligar um PC novo na rede | Básico | Cabo, `ipconfig`, gateway, internet por IP, DNS: o roteiro de "sem internet" |
-| Configurar um MikroTik do zero | Intermediário | Identidade, WAN, rota padrão, DNS, LAN, DHCP e NAT pelo terminal do RouterOS |
-| Instalar uma impressora de rede | Básico | Liga a impressora, fixa o IP pelo painel, testa a porta 9100 e instala no Windows |
-| Criar e mapear uma pasta compartilhada | Intermediário | Compartilhamento, NTFS, grupo no AD, logon de novo e unidade mapeada |
-| O sistema parou (servidor) | Intermediário | Serviço parado, log de eventos, disco cheio, liberar espaço e subir o SQL |
+| Trilha | Laboratório | Nível | O que você faz |
+|---|---|---|---|
+| Computadores | Ligar um PC novo na rede | Básico | Cabo, `ipconfig`, gateway, internet por IP, DNS: o roteiro de "sem internet" |
+| Computadores | Instalar uma impressora de rede | Básico | Liga a impressora, fixa o IP pelo painel, testa a porta 9100 e instala no Windows |
+| Roteadores | Instalar um roteador Wi-Fi | Básico | Cabos na traseira (WAN e LAN), painel web pelo navegador, senha de admin, PPPoE, Wi-Fi WPA2/WPA3, celular no Wi-Fi e WPS desligado |
+| Roteadores | Ajustes no roteador do escritório | Intermediário | Reserva de DHCP para a impressora, redirecionamento de porta para o DVR, teste pelo 4G e rede de convidados isolada |
+| Roteadores | Configurar um MikroTik do zero | Intermediário | Identidade, WAN, rota padrão, DNS, LAN, DHCP e NAT pelo terminal do RouterOS |
+| Servidores | Criar e mapear uma pasta compartilhada | Intermediário | Compartilhamento, NTFS, grupo no AD, logon de novo e unidade mapeada |
+| Servidores | O sistema parou (servidor) | Intermediário | Serviço parado, log de eventos, disco cheio, liberar espaço e subir o SQL |
+
+Os roteadores Wi-Fi são de uma marca fictícia ("Atlas AC1200"), com o painel no padrão do mercado: assistente de configuração rápida, mapa da rede, Internet (IP dinâmico, estático ou PPPoE), Wi-Fi 2,4/5 GHz, rede de convidados, LAN e DHCP com reservas, redirecionamento de portas e sistema. O painel abre num navegador simulado (com as páginas de erro do Chrome em português) no notebook ou no celular, e a traseira do roteador mostra as portas e os LEDs.
 
 Errar faz parte: a rede responde como a de verdade (`Esgotado o tempo limite`, `Erro de sistema 5`, `bad command name`, porta fechada), e cada missão tem dicas e a resposta, com um botão que digita o comando no terminal certo. Laboratórios concluídos entram no arquivo de progresso.
 
@@ -254,8 +258,10 @@ Errar faz parte: a rede responde como a de verdade (`Esgotado o tempo limite`, `
 
 **Criar um laboratório.** Faça um arquivo em `src/lab/labs/<id>.ts` que exporta um `Laboratorio` (veja `src/lab/tipos.ts`) e coloque-o na lista de `src/lab/index.ts`:
 
-- `rede()` monta os equipamentos e cabos com os ajudantes de `src/lab/montar.ts` (`pc`, `sw`, `roteador`, `roteadorPronto`, `internet`, `cabo`). Use a rede de exemplo padrão (`192.168.1.0/24`).
-- `telas` diz quais abas cada equipamento mostra: `terminal`, `rede`, `arquivos`, `impressoras`, `sessao`, `pastas`, `usuarios`, `winbox`, `painel`, `portas`, `provedor`.
+- `rede()` monta os equipamentos e cabos com os ajudantes de `src/lab/montar.ts` (`pc`, `sw`, `roteador`, `roteadorPronto`, `internet`, `cabo`; para o roteador doméstico, `roteadorCasa`, `roteadorWeb`, `comPppoe`, `onu`, `internetFibra`, `notebook`, `celular`, `celular4g`, `dvr` e `semFio`). Use a rede de exemplo padrão (`192.168.1.0/24`); o roteador doméstico usa `192.168.0.0/24`, como os de fábrica.
+- `telas` diz quais abas cada equipamento mostra: `terminal`, `rede`, `arquivos`, `impressoras`, `sessao`, `pastas`, `usuarios`, `winbox`, `painel`, `portas`, `provedor`, `navegador`, `traseira`, `celular`.
+- `trilha` põe o laboratório num grupo da lista: `computadores`, `roteadores` ou `servidores`.
+- As ações do painel web (PPPoE, Wi-Fi, convidados, reservas, redirecionamento) e do navegador ficam em `src/lab/painel.ts`.
 - Cada missão tem `texto` e `porque` (Markdown curto, com `[[links]]`), `dicas` (texto puro), `comando` opcional (uma linha por comando) e `feito(ctx)`, que olha a rede (`ctx.rede`) ou os eventos desde que a missão começou (`ctx.recentes`, com `houve` e `comando` de `montar.ts`).
 - `relacionados` liga o laboratório às páginas: elas ganham o quadro "Pratique no laboratório" na lateral.
 

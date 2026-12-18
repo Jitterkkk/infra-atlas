@@ -1,4 +1,4 @@
-import { LABORATORIOS, labsDaPagina, NIVEL_LAB } from '../lab';
+import { LABORATORIOS, labsDaPagina, NIVEL_LAB, TRILHAS } from '../lab';
 import type { Laboratorio } from '../lab/tipos';
 import { labsFeitos, useStore } from '../lib/storage';
 import { GRUPO, ICONES } from '../components/Cena';
@@ -62,7 +62,7 @@ export function PaginaLabs() {
         <div>
           <span className="lab-como-num">2</span>
           <strong>Clique nos equipamentos</strong>
-          <p>PC, servidor, roteador e impressora abrem a tela deles: terminal, Windows, WinBox ou painel.</p>
+          <p>PC, celular, servidor, roteador e impressora abrem a tela deles: terminal, Windows, navegador, painel do roteador ou WinBox.</p>
         </div>
         <div>
           <span className="lab-como-num">3</span>
@@ -77,11 +77,17 @@ export function PaginaLabs() {
           {total} de {LABORATORIOS.length} terminados
         </span>
       </div>
-      <div className="grade-cartoes">
-        {LABORATORIOS.map((l) => (
-          <CartaoLab key={l.id} lab={l} />
-        ))}
-      </div>
+      {TRILHAS.map((t) => (
+        <section key={t.id} className="lab-trilha">
+          <h3>{t.titulo}</h3>
+          <p>{t.resumo}</p>
+          <div className="grade-cartoes">
+            {LABORATORIOS.filter((l) => l.trilha === t.id).map((l) => (
+              <CartaoLab key={l.id} lab={l} />
+            ))}
+          </div>
+        </section>
+      ))}
       <p className="lab-aviso">
         A rede volta ao estado inicial quando você sai da página. Só fica guardado quais laboratórios você terminou (e isso entra no backup do
         progresso, na aba Desafios).

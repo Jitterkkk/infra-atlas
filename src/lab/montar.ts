@@ -1,5 +1,5 @@
 /* Atalhos para montar as redes dos laboratórios sem repetir a mesma estrutura toda vez. */
-import type { Cabo, ConfigIP, Contexto, Dispositivo, EventoLab, Roteador } from './tipos';
+import type { Cabo, ConfigIP, Contexto, Dispositivo, EventoLab, Roteador, WebRoteador } from './tipos';
 
 let contadorMac = 0x10;
 const mac = (prefixo: string) => `${prefixo}:${(contadorMac++).toString(16).padStart(2, '0')}`;
@@ -60,6 +60,96 @@ export function roteador(id: string, pos: [number, number], cfg: Roteador): Disp
 export function cabo(a: string, b: string, extra: Partial<Cabo> = {}): Cabo {
   return { id: `${a}-${b}`, a, b, conectado: true, ...extra };
 }
+
+/* ---- roteador doméstico (painel web), Wi-Fi e fibra ---- */
+
+export function notebook(id: string, nome: string, pos: [number, number], extra: Partial<Dispositivo> = {}): Dispositivo {
+  return pc(id, nome, pos, { tipo: 'notebook', ...extra });
+}
+
+export function celular(id: string, nome: string, pos: [number, number], extra: Partial<Dispositivo> = {}): Dispositivo {
+  return { id, tipo: 'celular', nome, pos, sistema: 'celular', ligado: true, mac: mac('a4:c3:f0:85:2b'), ip: dhcp(), ...extra };
+}
+
+/** Celular fora da empresa, no 4G: chega na internet direto pela operadora. */
+export function celular4g(id: string, nome: string, pos: [number, number]): Dispositivo {
+  return { id, tipo: 'celular', nome, pos, sistema: 'celular', ligado: true, mac: mac('a4:c3:f0:85:2c'), movel: true, nota: '4G, fora da empresa' };
+}
+
+export function onu(id: string, pos: [number, number]): Dispositivo {
+  return { id, tipo: 'modem', nome: 'ONU-FIBRA', pos, sistema: 'nenhum', ligado: true, mac: mac('e0:67:b3:12:0a'), nota: 'modo bridge' };
+}
+
+/** Internet por fibra com PPPoE: o roteador precisa do usuário e da senha do contrato. */
+export function internetFibra(pos: [number, number], usuario: string, plano = 'Fibra 500 Mega'): Dispositivo {
+  return { ...internet(pos), provedor: { modo: 'pppoe', usuario, plano } };
+}
+
+/** Senha Wi-Fi de fábrica: 8 dígitos, como a que vem impressa na etiqueta. */
+const senhaDeFabrica = () => String(48_000_000 + ((contadorMac * 7919) % 51_000_000)).slice(-8);
+
+/**
+ * Roteador Wi-Fi doméstico como sai da caixa: LAN 192.168.0.1, DHCP ligado, WAN em IP dinâmico.
+ * `web` e `wifi` mudam só o que for passado (a senha do Wi-Fi continua a de fábrica).
+ */
+export function roteadorCasa(identidade = 'ROTEADOR-WIFI', web: Partial<Omit<WebRoteador, 'wifi'>> = {}, wifi: Partial<WebRoteador['wifi']> = {}): Roteador {
+  const final = (contadorMac + 0x5a1c).toString(16).toUpperCase().slice(-4);
+  return {
+    ...roteadorVazio(),
+    identidade,
+    interfaces: ['WAN', 'LAN1', 'LAN2', 'LAN3', 'LAN4', 'WIFI', 'CONVIDADOS'],
+    ponte: { nome: 'LAN', portas: ['LAN1', 'LAN2', 'LAN3', 'LAN4', 'WIFI'] },
+    enderecos: [{ ip: '192.168.0.1', prefixo: 24, interface: 'LAN' }],
+    dns: { servidores: [], remoto: true },
+    nat: [{ chain: 'srcnat', outInterface: 'WAN', acao: 'masquerade' }],
+    pools: [{ nome: 'lan', inicio: '192.168.0.100', fim: '192.168.0.199' }],
+    dhcpRedes: [{ ip: '192.168.0.0', prefixo: 24, gateway: '192.168.0.1', dns: ['192.168.0.1'] }],
+    dhcpServidores: [{ nome: 'lan', interface: 'LAN', pool: 'lan', desativado: false }],
+    dhcpClientes: [{ interface: 'WAN', desativado: false }],
+    reservas: [],
+    encaminhamentos: [],
+    web: {
+      marca: 'Atlas',
+      modelo: 'AC1200 Dual Band',
+      firmware: '1.4.2 Build 20251104',
+      senhaAdmin: false,
+      configurado: false,
+      wan: 'dhcp',
+      wifi: { ativo: true, ssid2g: `Atlas_${final}`, ssid5g: `Atlas_${final}_5G`, senha: senhaDeFabrica(), seguranca: 'wpa2', canal2g: 'auto', canal5g: 'auto', wps: true, ...wifi },
+      convidados: { ativo: false, ssid: `Atlas_Convidados`, senha: '', acessoLocal: false },
+      vizinhos: [
+        { ssid: 'Vizinho_2G', sinal: 2, canal: 6 },
+        { ssid: 'PADARIA-CLIENTES', sinal: 1, canal: 11 },
+        { ssid: 'DIRECT-7F-Impressora', sinal: 1, canal: 6 },
+      ],
+      ...web,
+    },
+  };
+}
+
+export function roteadorWeb(id: string, pos: [number, number], cfg: Roteador): Dispositivo {
+  return { id, tipo: 'roteador', nome: cfg.identidade, pos, sistema: 'roteador-web', ligado: true, mac: mac('5c:a6:e6:41:9e'), roteador: cfg };
+}
+
+/** Já autenticado no provedor por PPPoE (o login confere na primeira conta da rede). */
+export function comPppoe(cfg: Roteador, usuario: string): Roteador {
+  return { ...cfg, dhcpClientes: [], pppoe: { interface: 'WAN', usuario, temSenha: true, status: 'sem-resposta' }, web: { ...cfg.web!, wan: 'pppoe' } };
+}
+
+/** DVR das câmeras com IP fixo e página web na porta 80. */
+export function dvr(id: string, nome: string, pos: [number, number], ip: string, gateway: string): Dispositivo {
+  return { id, tipo: 'camera', nome, pos, sistema: 'nenhum', ligado: true, mac: mac('bc:32:5f:70:1d'), ip: fixo(ip, gateway, [gateway]), nota: 'DVR 4 câmeras' };
+}
+
+/** Porta do roteador onde está a ponta do cabo (undefined se solto). */
+export function portaNoRoteador(c: Contexto, caboId: string, rtId: string): string | undefined {
+  const cb = c.rede.cabos.find((x) => x.id === caboId);
+  if (!cb?.conectado) return undefined;
+  return cb.a === rtId ? cb.portaA : cb.portaB;
+}
+
+/** Ligação Wi-Fi (ou 4G): sem plugue, conecta pelo SSID e senha do aparelho. */
+export const semFio = (a: string, b: string): Cabo => ({ id: `${a}-${b}`, a, b, conectado: false, semFio: true });
 
 /* ---- para as missões ---- */
 

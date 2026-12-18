@@ -54,6 +54,37 @@ export function narrar(r: Rede, eventos: EventoLab[]): string | null {
         return e.ok ? `Serviço ${e.alvo} iniciado.` : `O serviço ${e.alvo} não subiu.`;
       case 'mover':
         return `Arquivo copiado pela rede para ${e.texto} e apagado da origem.`;
+      case 'porta':
+        if (!e.ok) return `Cabo de ${nome(e.disp)} solto da traseira do roteador.`;
+        if (e.alvo === 'WAN') return nome(e.disp).startsWith('ONU') ? 'Cabo da ONU na porta WAN: é por ela que o roteador fala com o provedor.' : `${nome(e.disp)} foi ligado na porta WAN, que é a do provedor. Os computadores vão nas portas LAN.`;
+        return nome(e.disp).startsWith('ONU')
+          ? `A ONU foi ligada na ${e.alvo}: assim o provedor fica "dentro" da sua rede e o roteador continua sem internet. O lugar dela é a WAN.`
+          : `${nome(e.disp)} ligado na ${e.alvo}: as portas LAN são um switch dentro do roteador.`;
+      case 'wan':
+        if (e.texto === 'conectado') return 'O provedor aceitou o login: o roteador recebeu IP público e a internet subiu.';
+        if (e.texto === 'falha-autenticacao') return 'O provedor respondeu, mas recusou o usuário ou a senha do PPPoE. Confira no contrato, letra por letra.';
+        return 'O roteador procurou o provedor na porta WAN e ninguém respondeu.';
+      case 'wifi':
+        if (e.texto === 'caiu') return `${nome(e.disp)} caiu do Wi-Fi: a rede mudou de nome ou de senha e ele ainda usa a antiga.`;
+        if (e.texto === 'esquecer') return `${nome(e.disp)} esqueceu a rede Wi-Fi.`;
+        return e.ok
+          ? `${nome(e.disp)} entrou no Wi-Fi "${e.alvo}"${e.texto === 'CONVIDADOS' ? ' (rede de convidados)' : ''} e pediu IP ao DHCP.`
+          : `${nome(e.disp)} não entrou no Wi-Fi "${e.alvo}": senha incorreta.`;
+      case 'navegar':
+        if (e.ok) return `${nome(e.disp)} abriu ${e.alvo}: ${e.texto === 'roteador' ? 'é o painel do roteador' : e.texto === 'camera' ? 'é o gravador das câmeras' : e.texto === 'impressora' ? 'é a página da impressora' : 'a página veio da internet'}.`;
+        return `${nome(e.disp)} não conseguiu abrir ${e.alvo} (${e.texto}).`;
+      case 'painel-senha':
+        return 'Senha de administrador criada. Ninguém mais entra no painel com a senha de fábrica.';
+      case 'painel-login':
+        return `Login feito no painel do ${nome(e.disp)}.`;
+      case 'config-roteador':
+        // o resumo do assistente cede a vez para o que aconteceu de fato (PPPoE, Wi-Fi)
+        if (e.alvo === 'rapida' && eventos.length > 1) break;
+        return e.alvo === 'wifi' ? 'Wi-Fi salvo no roteador.' : e.alvo === 'convidados' ? (e.ok ? 'Rede de convidados ligada.' : 'Rede de convidados desligada.') : 'Configuração salva no roteador.';
+      case 'reserva':
+        return e.ok ? `Reserva criada: o MAC ${e.texto?.toUpperCase()} sempre vai receber ${e.alvo}. Vale na próxima vez que ele pedir IP.` : 'Reserva removida.';
+      case 'encaminhamento':
+        return e.ok ? `Redirecionamento criado: quem chegar de fora na porta ${e.alvo?.split('>')[0]} vai para ${e.alvo?.split('>')[1]}.` : 'Redirecionamento removido.';
     }
   }
   return null;
