@@ -7,12 +7,12 @@ nivel: intermediario
 resumo: Rodar várias máquinas virtuais (VMs) num único servidor físico, cada uma com seu sistema, CPU, memória, disco e rede.
 sinonimos: [VM, máquina virtual, hypervisor, hipervisor, VMware, ESXi, vCenter, Hyper-V, Proxmox, snapshot, host]
 tags: [servidores, datacenter]
-relacionados: [vlan, computacao-em-nuvem, rdp, ssh]
+relacionados: [vlan, computacao-em-nuvem, rdp, ssh, servidor, raid, idrac-ilo, desempenho-de-servidor]
 ---
 
 ## O que é?
 
-**Virtualização** é dividir um servidor físico (o **host**) em várias **máquinas virtuais** (os **guests**). Quem faz isso é o **hipervisor**.
+**Virtualização** é dividir um [[servidor]] físico (o **host**) em várias **máquinas virtuais** (os **guests**). Quem faz isso é o **hipervisor**.
 
 | Tipo | Como roda | Exemplos |
 |---|---|---|
@@ -27,7 +27,7 @@ Termos do dia a dia:
 - **Template**: VM modelo para criar outras rapidamente.
 - **Cluster / HA**: vários hosts; se um cai, as VMs sobem em outro.
 - **vMotion / migração ao vivo**: mover a VM de host sem desligar.
-- **Datastore / storage**: onde ficam os discos das VMs.
+- **Datastore / storage**: onde ficam os discos das VMs (no host, normalmente em [[raid]]).
 
 ```camadas
 titulo: O que fica em cima do quê num servidor de virtualização
@@ -153,5 +153,5 @@ vim-cmd vmsvc/power.getstate 12
 
 - **Datastore cheio**: snapshots antigos ou disco "thin" crescendo. Monitore espaço livre.
 - **VM sem rede**: port group com a VLAN errada, ou a VLAN não está liberada no trunk do switch físico.
-- **Lentidão geral**: *overcommit* de memória ou CPU (mais recursos prometidos às VMs do que o host tem).
+- **Lentidão geral** ([[desempenho-de-servidor]]): *overcommit* de memória ou CPU (mais recursos prometidos às VMs do que o host tem).
 - **Horário errado nas VMs**: sincronize o host e as VMs com NTP; problema clássico em domínio AD.

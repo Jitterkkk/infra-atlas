@@ -7,7 +7,7 @@ nivel: basico
 resumo: O que conferir no local antes de fechar uma proposta. Sistemas, estações, e-mail, acesso remoto, discos, rede, energia, internet e Wi-Fi.
 sinonimos: [vistoria, visita técnica, levantamento em campo, site survey, pontos a confirmar, compatibilidade Windows 11, TPM, licença pirata, KMS]
 tags: [gestao, cliente-novo, campo]
-relacionados: [diagnostico-cliente-novo, primeiros-socorros-cliente-novo, rack-e-cabeamento, wi-fi, microsoft-365]
+relacionados: [diagnostico-cliente-novo, primeiros-socorros-cliente-novo, rack-e-cabeamento, wi-fi, microsoft-365, raid, idrac-ilo]
 ---
 
 ## Quando usar
@@ -32,7 +32,7 @@ Get-Service | Where-Object { $_.DisplayName -match 'SQL|Firebird|Postgre|MySQL' 
 Get-Package | Sort-Object Name | Format-Table Name, Version   # programas instalados
 ```
 
-Confira também o estado dos discos e do RAID, e se o HD de backup **restaura de verdade** (ver [[primeiros-socorros-cliente-novo]]).
+Confira também o estado dos discos e do [[raid|RAID]] (pela [[idrac-ilo|iDRAC/iLO]]), e se o HD de backup **restaura de verdade** (ver [[primeiros-socorros-cliente-novo]]).
 
 ### 2. Estações
 

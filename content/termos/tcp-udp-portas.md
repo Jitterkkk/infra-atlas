@@ -7,7 +7,7 @@ nivel: basico
 resumo: Os protocolos da camada 4. O IP leva até a máquina; a porta diz qual serviço dentro dela vai atender.
 sinonimos: [TCP, UDP, porta, portas conhecidas, socket, three-way handshake, camada 4]
 tags: [camada-4, transporte, portas]
-relacionados: [firewall, nat, modelo-osi, comandos-de-rede]
+relacionados: [firewall, nat, modelo-osi, comandos-de-rede, servicos-do-sistema, servidor-de-arquivos]
 ---
 
 ## O que é?
@@ -65,7 +65,7 @@ O TCP abre a conexão com o **three-way handshake**:
 | 80, 443 | TCP | HTTP, HTTPS |
 | 123 | UDP | NTP (hora) |
 | 161, 162 | UDP | [[snmp]] (consulta, traps) |
-| 445 | TCP | SMB (compartilhamento Windows) |
+| 445 | TCP | SMB (compartilhamento Windows, [[servidor-de-arquivos]]) |
 | 500, 4500 | UDP | IPsec ([[vpn]]) |
 | 1194 | UDP | OpenVPN |
 | 3389 | TCP | [[rdp]] |
@@ -175,7 +175,7 @@ ss -tulpn                                # portas escutando e o processo
 
 ## Problemas comuns
 
-- **"Connection refused" / recusada**: o host respondeu, mas nada está escutando naquela porta. Serviço parado ou porta errada.
+- **"Connection refused" / recusada**: o host respondeu, mas nada está escutando naquela porta. Serviço parado ([[servicos-do-sistema]]) ou porta errada.
 - **Timeout**: nada respondeu. Normalmente [[firewall]] descartando, rota faltando ou host desligado.
 - **Teste de UDP enganoso**: como não há handshake, "sem resposta" no UDP não prova que está fechado.
 - **Serviço escutando só em `127.0.0.1`**: funciona localmente e ninguém de fora acessa. Veja com `ss -tulpn` ou `netstat -ano`.

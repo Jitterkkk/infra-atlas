@@ -116,7 +116,7 @@ passos:
 
 ## Como age nos equipamentos?
 
-- **Servidor DHCP** pode estar no [[roteador]] (comum em MikroTik), num Windows Server, no [[firewall]] ou num switch camada 3.
+- **Servidor DHCP** pode estar no [[roteador]] (comum em MikroTik), num [[windows-server]], no [[firewall]] ou num switch camada 3.
 - **Broadcast não atravessa roteador.** Se o servidor está em outra [[vlan]], o roteador/switch L3 daquela VLAN precisa de **DHCP relay** (no Cisco: `ip helper-address`) para repassar o pedido.
 - **Reserva (IP fixo via DHCP)**: amarra um IP a um [[endereco-mac]]. Ideal para impressoras e câmeras: o IP nunca muda e a configuração continua centralizada.
 - **DHCP fora do servidor**: em escritório pequeno com um servidor só (que também é o controlador de domínio do [[active-directory]]), levar o DHCP para o gateway faz a rede continuar entregando IP mesmo com o servidor desligado. Enquanto o AD existir, o gateway entrega o DC como DNS.

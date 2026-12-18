@@ -7,7 +7,7 @@ nivel: basico
 resumo: Como organizar a rede física. Tomada na mesa, cabo fixo até o patch panel no rack, patch cord até o switch, e tudo identificado.
 sinonimos: [rack, patch panel, patch cord, cabeamento, Cat5e, Cat6, Cat6A, RJ45, ponto de rede, tomada de rede, U, régua, guia de cabos, certificação, T568A, T568B, keystone, bandeja]
 tags: [infraestrutura-fisica, camada-1]
-relacionados: [switch, nobreak, wi-fi, roteador, comandos-de-rede]
+relacionados: [switch, nobreak, wi-fi, roteador, comandos-de-rede, servidor]
 ---
 
 ## O que é?
@@ -112,7 +112,7 @@ passos:
 
 - **No switch**: cada porta mostra a velocidade negociada. **100 Mbps** onde deveria ser 1 Gbps indica um par com problema, porque o Gigabit precisa dos 4 pares do cabo.
 - **Teste x certificação**: o testador simples mostra se os 8 fios estão na ordem certa. A **certificação** (com aparelho próprio) prova que o ponto entrega o desempenho da categoria, e é o que se pede em obra nova ou quando há lentidão sem explicação.
-- **Local do rack**: ventilado, **trancado**, com tomada de circuito dedicado e aterramento, longe de umidade. Armário de móvel fechado esquenta e deixa qualquer pessoa mexer no servidor.
+- **Local do rack**: ventilado, **trancado**, com tomada de circuito dedicado e aterramento, longe de umidade. Armário de móvel fechado esquenta e deixa qualquer pessoa mexer no [[servidor]].
 - **Cabos de energia e de rede** em caminhos separados, para evitar interferência.
 - **Velcro** em vez de abraçadeira de plástico apertada, que deforma o cabo.
 - **Equipamentos**: [[nobreak]] e coisas pesadas embaixo, patch panel e switch em cima, com guias de cabo entre eles.

@@ -7,7 +7,7 @@ nivel: basico
 resumo: Equipamento com bateria que mantém servidor e rede ligados nas quedas de energia e avisa o servidor para desligar com segurança antes da bateria acabar.
 sinonimos: [UPS, no-break, bateria, autonomia, senoidal, VA, watts, religamento automático, restore on AC power loss, NUT, PowerChute, queda de luz, falta de energia]
 tags: [energia, infraestrutura-fisica, continuidade]
-relacionados: [backup, rack-e-cabeamento, switch, roteador, zabbix]
+relacionados: [backup, rack-e-cabeamento, switch, roteador, zabbix, servidor, idrac-ilo]
 ---
 
 ## O que é?
@@ -117,7 +117,7 @@ passos:
 |---|---|---|
 | Desktop comum | BIOS/UEFI, menu de energia | *Restore on AC Power Loss* ou *After Power Failure* = **Power On** |
 | HPE ProLiant | RBSU (F9) ou iLO | *Automatic Power-On* = **Always Power On** |
-| Dell PowerEdge | BIOS (F2) ou iDRAC | *AC Power Recovery* = **On** |
+| Dell PowerEdge | BIOS (F2) ou [[idrac-ilo|iDRAC]] | *AC Power Recovery* = **On** |
 | Lenovo ThinkSystem | UEFI ou XClarity Controller | *Power Restore Policy* = **Always On** |
 
 - **Software de desligamento**: PowerChute (APC), o software do fabricante nacional (SMS, NHS, TS Shara e outros) ou o **NUT** no Linux, que também roda em NAS Synology/QNAP e em pfSense.

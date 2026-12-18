@@ -7,7 +7,7 @@ nivel: basico
 resumo: Cópia dos dados guardada de um jeito que sobreviva ao que pode dar errado (disco queimado, arquivo apagado, ransomware, incêndio). A regra 3-2-1 é o mínimo.
 sinonimos: [cópia de segurança, 3-2-1, 3-2-1-1-0, restauração, restore, RPO, RTO, backup offline, backup imutável, rodízio de HD, wbadmin, shadow copy]
 tags: [continuidade, servidores, cliente-novo]
-relacionados: [ransomware, nobreak, microsoft-365, virtualizacao, backup-configuracao-roteador]
+relacionados: [ransomware, nobreak, microsoft-365, virtualizacao, backup-configuracao-roteador, raid, servidor]
 ---
 
 ## O que é?
@@ -57,7 +57,7 @@ rodape: 'Um HD externo **sempre ligado** no servidor não cumpre nem o "fora do 
 
 O que **parece** backup, mas não é:
 
-- **RAID**: protege contra um disco queimar. Arquivo apagado ou criptografado some de todos os discos ao mesmo tempo.
+- **[[raid|RAID]]**: protege contra um disco queimar. Arquivo apagado ou criptografado some de todos os discos ao mesmo tempo.
 - **Sincronização** (OneDrive, Google Drive, Dropbox): se o arquivo é apagado ou criptografado, a mudança sincroniza. Ajuda, porque tem lixeira e versões, mas não substitui.
 - **Snapshot de VM no mesmo storage**: se o storage morrer, original e snapshot vão juntos.
 

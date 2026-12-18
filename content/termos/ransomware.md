@@ -7,7 +7,7 @@ nivel: basico
 resumo: Programa malicioso que criptografa os arquivos (e muitas vezes rouba uma cópia antes) e cobra resgate. É a principal ameaça para empresas pequenas.
 sinonimos: [sequestro de dados, vírus que criptografa, extorsão, dupla extorsão, ataque hacker, LEIA-ME, resgate, EDR, phishing]
 tags: [ameacas, incidente, continuidade]
-relacionados: [backup, rdp, firewall, iam-e-mfa, vpn, microsoft-365]
+relacionados: [backup, rdp, firewall, iam-e-mfa, vpn, microsoft-365, servidor-de-arquivos, atualizacoes-de-servidor]
 ---
 
 ## O que é?
@@ -48,7 +48,7 @@ As portas de entrada mais comuns:
 |---|---|
 | **Phishing** | Anexo ou link num e-mail convincente ("boleto", "intimação", "nota fiscal") |
 | **Acesso remoto exposto** | [[rdp]] com port forward na 3389, AnyDesk/TeamViewer sem senha forte |
-| **Equipamento sem atualização** | Falha conhecida em VPN, firewall ou servidor que nunca recebeu patch |
+| **Equipamento sem atualização** | Falha conhecida em VPN, firewall ou servidor que nunca recebeu patch ([[atualizacoes-de-servidor]]) |
 | **Senha vazada sem MFA** | A senha de um site vazado é a mesma do e-mail ou da VPN |
 | **Software pirata** | O "ativador" do Windows/Office já vem com o malware junto |
 

@@ -7,7 +7,7 @@ nivel: basico
 resumo: Acesso remoto gráfico a servidores e estações Windows. Porta 3389, nunca exposta direto na internet.
 sinonimos: [Remote Desktop, Área de Trabalho Remota, mstsc, Terminal Server, RDS, RD Gateway]
 tags: [acesso-remoto, windows]
-relacionados: [ssh, tcp-udp-portas, vpn, nat, acessar-vm-na-nuvem, ransomware]
+relacionados: [ssh, tcp-udp-portas, vpn, nat, acessar-vm-na-nuvem, ransomware, windows-server, servidor]
 ---
 
 ## O que é?
@@ -25,7 +25,7 @@ O cliente no Windows é o **mstsc** ("Conexão de Área de Trabalho Remota").
 2. Com **NLA** (Network Level Authentication) ativo, você se autentica **antes** de a sessão abrir, o que protege o servidor.
 3. O servidor envia a tela e recebe teclado/mouse. Também pode redirecionar área de transferência, impressoras e discos.
 
-Num Windows comum, só 1 sessão por vez. Num **Windows Server**, até 2 sessões administrativas; mais que isso exige licenças **RDS** (Remote Desktop Services).
+Num Windows comum, só 1 sessão por vez. Num **[[windows-server]]**, até 2 sessões administrativas; mais que isso exige licenças **RDS** (Remote Desktop Services).
 
 ```cena
 titulo: O jeito certo (e o errado) de acessar um servidor por RDP

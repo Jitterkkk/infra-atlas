@@ -7,7 +7,7 @@ nivel: basico
 resumo: Os comandos mais usados lado a lado em Windows, Linux, MikroTik e Cisco. Para consultar no meio do atendimento.
 sinonimos: [cheat sheet, cola, ipconfig, ifconfig, netstat, nslookup, Test-NetConnection, comandos]
 tags: [diagnostico, cli, referencia]
-relacionados: [ping-icmp, traceroute, dns, tcp-udp-portas, mikrotik-routeros, cisco-ios]
+relacionados: [ping-icmp, traceroute, dns, tcp-udp-portas, mikrotik-routeros, cisco-ios, linux-servidor]
 ---
 
 ## O que é?
@@ -99,7 +99,7 @@ Encontre a tarefa na primeira coluna e use o comando da plataforma onde você es
 ## Como age nos equipamentos?
 
 - No **Windows**, rode o PowerShell **como administrador** para comandos que alteram configuração (`arp -d`, `route add`).
-- No **Linux**, os comandos antigos (`ifconfig`, `netstat`, `route`) foram substituídos por `ip` e `ss`, mas ainda aparecem em servidores antigos.
+- No **Linux** ([[linux-servidor]]), os comandos antigos (`ifconfig`, `netstat`, `route`) foram substituídos por `ip` e `ss`, mas ainda aparecem em servidores antigos.
 - No **MikroTik**, tudo pode ser feito pelo terminal do Winbox. Veja [[mikrotik-routeros]].
 - No **Cisco**, os `show` precisam do modo privilegiado (`enable`). Veja [[cisco-ios]].
 

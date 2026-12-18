@@ -7,7 +7,7 @@ nivel: basico
 resumo: Acesso remoto seguro por terminal a servidores Linux, roteadores e switches. Também faz túneis e transfere arquivos.
 sinonimos: [Secure Shell, OpenSSH, PuTTY, chave SSH, scp, sftp, túnel SSH, bastion, jump host]
 tags: [acesso-remoto, linux, cli]
-relacionados: [rdp, tcp-udp-portas, cisco-ios, mikrotik-routeros, acessar-vm-na-nuvem]
+relacionados: [rdp, tcp-udp-portas, cisco-ios, mikrotik-routeros, acessar-vm-na-nuvem, linux-servidor, servidor]
 ---
 
 ## O que é?
@@ -16,7 +16,7 @@ O **SSH (Secure Shell)** abre um terminal remoto criptografado, por padrão na p
 
 Serve para:
 
-- administrar servidores Linux
+- administrar servidores Linux ([[linux-servidor]])
 - acessar [[roteador]]es e [[switch]]es ([[cisco-ios]], [[mikrotik-routeros]])
 - copiar arquivos (`scp`, `sftp`)
 - criar **túneis** para chegar em serviços internos

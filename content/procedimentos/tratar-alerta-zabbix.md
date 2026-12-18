@@ -7,7 +7,7 @@ nivel: basico
 resumo: 'Do alerta à solução: reconhecer, entender, investigar, resolver ou escalar, e deixar registrado.'
 sinonimos: [atender alerta, ack zabbix, acknowledge, reconhecer problema, incidente]
 tags: [zabbix, incidente, noc]
-relacionados: [zabbix, zabbix-itens-e-triggers, acessar-zabbix-de-cliente, diagnostico-sem-internet, ping-icmp]
+relacionados: [zabbix, zabbix-itens-e-triggers, acessar-zabbix-de-cliente, diagnostico-sem-internet, ping-icmp, servidor-fora-do-ar, servidor-lento, disco-cheio-servidor, servicos-do-sistema]
 ---
 
 ## Quando usar
@@ -35,11 +35,11 @@ Sempre que um problema aparecer no [[zabbix]] (no painel, por e-mail, Telegram o
 
 | Tipo de alerta | Primeiro passo |
 |---|---|
-| Host/link sem ping | [[diagnostico-sem-internet]]; ver se é só esse host ou o cliente todo |
+| Host/link sem ping | [[diagnostico-sem-internet]]; ver se é só esse host ou o cliente todo. Servidor sozinho: [[servidor-fora-do-ar]] |
 | Interface down | Porta do [[switch]]/[[roteador]]: cabo, equipamento do outro lado desligado |
-| CPU/memória alta | Processos no servidor (Gerenciador de Tarefas, `top`) |
-| Disco cheio | O que cresceu (logs, backups, temporários) |
-| Serviço parado | Logs do serviço e reinício controlado |
+| CPU/memória alta | [[servidor-lento]]: processos no servidor (Gerenciador de Tarefas, `top`) |
+| Disco cheio | [[disco-cheio-servidor]]: o que cresceu (logs, backups, temporários) |
+| Serviço parado | [[servicos-do-sistema]]: logs do serviço e reinício controlado |
 | Agente indisponível | Serviço do agent, [[firewall]] (10050), proxy |
 
 5. **Resolva ou escale**

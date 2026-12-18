@@ -7,7 +7,7 @@ nivel: intermediario
 resumo: Roteiro para olhar o ambiente inteiro de um cliente que acabou de chegar, classificar os riscos e transformar tudo num plano de melhorias por fases.
 sinonimos: [assessment, levantamento, onboarding de cliente, auditoria de TI, análise inicial, diagnóstico de TI, plano de melhorias, matriz de riscos, gravidade]
 tags: [gestao, projeto, riscos, cliente-novo]
-relacionados: [checklist-visita-tecnica, primeiros-socorros-cliente-novo, relatorio-de-diagnostico, backup, nobreak, ransomware]
+relacionados: [checklist-visita-tecnica, primeiros-socorros-cliente-novo, relatorio-de-diagnostico, backup, nobreak, ransomware, servidor, raid]
 ---
 
 ## Quando usar
@@ -32,7 +32,7 @@ relacionados: [checklist-visita-tecnica, primeiros-socorros-cliente-novo, relato
 
 | Área | O que olhar | Sinal de alerta |
 |---|---|---|
-| **Servidor** | Idade, sistema e fim de suporte, o que ele concentra, discos e RAID | Sistema sem atualização, hardware sem garantia, tudo num servidor só ([[active-directory]]) |
+| **[[servidor|Servidor]]** | Idade, sistema e fim de suporte, o que ele concentra, discos e [[raid|RAID]] | Sistema sem atualização, hardware sem garantia, tudo num servidor só ([[active-directory]]) |
 | **Backup** | Frequência, destino, se fica conectado, cópia fora, último teste | HD sempre ligado, semanal, nunca testado ([[backup]]) |
 | **Energia** | Nobreak, idade da bateria, autonomia, religamento automático | Nobreak sem bateria, servidor religado à mão ([[nobreak]]) |
 | **Wi-Fi** | Padrão, segurança, posição dos APs, cobertura, visitantes | WEP, AP no canto, sinal na rua ([[wi-fi]]) |

@@ -7,7 +7,7 @@ nivel: basico
 resumo: Ajustes rápidos e baratos para a primeira semana de um cliente novo, que cortam os maiores riscos antes de qualquer projeto.
 sinonimos: [fase 0, quick wins, ações imediatas, ajustes rápidos, hardening inicial, impressora sumindo, impressora some, WSD, reserva de IP]
 tags: [gestao, cliente-novo, seguranca]
-relacionados: [diagnostico-cliente-novo, nobreak, backup, wi-fi, dhcp, ransomware, firewall]
+relacionados: [diagnostico-cliente-novo, nobreak, backup, wi-fi, dhcp, ransomware, firewall, raid, idrac-ilo, logs-do-sistema]
 ---
 
 ## Quando usar
@@ -87,7 +87,7 @@ Get-PhysicalDisk | Get-StorageReliabilityCounter |
   Format-Table DeviceId, Temperature, ReadErrorsUncorrected, Wear
 ```
 
-Atrás de uma controladora RAID, o Windows só enxerga o volume lógico. Use a ferramenta do fabricante (HPE: `ssacli ctrl all show config`; Dell: iDRAC ou OpenManage) e olhe se algum disco está com **luz âmbar**. No *Visualizador de Eventos*, erros de disco (como o evento 7, "bad block") também acendem o alerta.
+Atrás de uma controladora [[raid|RAID]], o Windows só enxerga o volume lógico. Use a ferramenta do fabricante (HPE: `ssacli ctrl all show config`; Dell: [[idrac-ilo|iDRAC]] ou OpenManage) e olhe se algum disco está com **luz âmbar**. No *Visualizador de Eventos* ([[logs-do-sistema]]), erros de disco (como o evento 7, "bad block") também acendem o alerta.
 
 ### 8. Base para o resto do projeto
 

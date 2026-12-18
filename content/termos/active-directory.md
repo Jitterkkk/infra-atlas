@@ -7,7 +7,7 @@ nivel: intermediario
 resumo: Diretório da Microsoft que centraliza usuários, computadores, senhas e regras de uma empresa. O servidor que o roda é o controlador de domínio (DC).
 sinonimos: [AD, AD DS, domínio, controlador de domínio, DC, GPO, política de grupo, group policy, OU, unidade organizacional, Kerberos, LDAP, ingressar no domínio, relação de confiança, usuário bloqueado]
 tags: [windows, identidade, servidores]
-relacionados: [dns, dhcp, microsoft-365, iam-e-mfa, rdp, virtualizacao]
+relacionados: [dns, dhcp, microsoft-365, iam-e-mfa, rdp, virtualizacao, windows-server, servidor-de-arquivos, servidor]
 ---
 
 ## O que é?
@@ -109,12 +109,12 @@ passos:
 
 ## Como age nos equipamentos?
 
-- **Controlador de domínio**: Windows Server com a função AD DS. O ideal são **dois DCs**: se um morre, o outro continua. Em escritório pequeno com um DC só, tenha backup do *estado do sistema* ([[backup]]) ou avalie migrar a identidade para o Entra ID ([[microsoft-365]]).
+- **Controlador de domínio**: [[windows-server]] com a função AD DS. O ideal são **dois DCs**: se um morre, o outro continua. Em escritório pequeno com um DC só, tenha backup do *estado do sistema* ([[backup]]) ou avalie migrar a identidade para o Entra ID ([[microsoft-365]]).
 - **DNS das estações**: aponte **só** para os DCs. O DC encaminha o resto para a internet. Colocar 8.8.8.8 como DNS secundário nas estações causa falhas intermitentes de login e de GPO.
 - **DHCP fora do servidor**: pode ficar no gateway, entregando o DC como DNS. Assim a rede continua entregando IP mesmo com o servidor desligado.
 - **Horário**: o DC principal sincroniza com um servidor NTP externo, e as estações sincronizam com o DC.
 - **Nome do domínio**: hoje se recomenda um subdomínio de um domínio registrado (ex.: `ad.empresa.com.br`) em vez de `.local`.
-- **Sistema sem suporte**: DC em Windows Server fora do ciclo de vida (como o 2012 R2) não recebe correção de segurança e é achado crítico.
+- **Sistema sem suporte**: DC em Windows Server fora do ciclo de vida (como o 2012 R2) não recebe correção de segurança ([[atualizacoes-de-servidor]]) e é achado crítico.
 
 ## Na prática
 
