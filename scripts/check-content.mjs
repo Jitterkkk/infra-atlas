@@ -14,7 +14,7 @@ import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 // o mesmo leitor que o app usa (o Node roda o TypeScript direto)
-import { lerAnatomia, lerCamadas, lerCena } from '../src/lib/visuais.ts';
+import { lerAnatomia, lerCamadas, lerCena, lerFluxo, lerHardware, lerMedidores } from '../src/lib/visuais.ts';
 import { blocosQuestao, lerQuestao, NIVEIS } from '../src/lib/desafios.ts';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -25,8 +25,8 @@ const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
 const WIKILINK = /\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g;
 const SEGREDO = /\b(senha|password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key)\b\s*([:=])\s*["']?([^\s"'<>`]+)/gi;
 const MARCADOR = /^(\*+|x+|\.{3}|[A-Z0-9_]+|\$\{?[A-Za-z_]+\}?)$/;
-const VISUAL = /^```(cena|anatomia|camadas)[^\n]*\n([\s\S]*?)^```/gm;
-const LEITORES = { cena: lerCena, anatomia: lerAnatomia, camadas: lerCamadas };
+const VISUAL = /^```(cena|anatomia|camadas|fluxo|hardware|medidores)[^\n]*\n([\s\S]*?)^```/gm;
+const LEITORES = { cena: lerCena, anatomia: lerAnatomia, camadas: lerCamadas, fluxo: lerFluxo, hardware: lerHardware, medidores: lerMedidores };
 
 const erros = [];
 const avisos = [];

@@ -39,7 +39,7 @@ const GRUPO: Record<TipoEquipamento, string> = {
   patch: 'rede',
 };
 
-const ICONES: Record<TipoEquipamento, React.ReactNode> = {
+export const ICONES: Record<TipoEquipamento, React.ReactNode> = {
   pc: (
     <>
       <rect x="2" y="3" width="20" height="14" rx="2" />

@@ -93,7 +93,7 @@ Recursos do Markdown:
 
 ### Exemplos visuais
 
-Três blocos especiais, escritos em YAML dentro do Markdown, viram desenhos interativos. O `npm run check` valida cada um (equipamento que não existe, campo errado, YAML quebrado).
+Seis blocos especiais, escritos em YAML dentro do Markdown, viram desenhos interativos. O `npm run check` valida cada um (equipamento que não existe, campo errado, YAML quebrado).
 
 **Cena animada** (` ```cena `): equipamentos, cabos e um pacote andando passo a passo, com o conteúdo do pacote e as tabelas que os equipamentos aprendem.
 
@@ -162,6 +162,66 @@ camadas:
 ```
 ````
 
+**Árvore de decisão** (` ```fluxo `): uma pergunta por vez, com as respostas em botões, até uma conclusão colorida. Bom para roteiros de chamado ("servidor fora do ar", "acesso negado").
+
+````markdown
+```fluxo
+titulo: O serviço parou. E agora?
+inicio: porta              # opcional; sem ele, começa no primeiro nó
+nos:
+  porta:
+    pergunta: O ping responde, mas a porta do serviço está fechada?
+    icone: servidor        # opcional; os mesmos tipos de equipamento da cena
+    dica: '`Test-NetConnection 192.168.1.13 -Port 1433`'
+    opcoes:
+      - Sim -> log         # "texto da resposta -> id do próximo nó"
+      - Nem o ping -> fora
+  log:
+    fim: 'Leia o log **antes** de iniciar o serviço.'
+    tipo: ok               # ok (verde), alerta (amarelo), erro (vermelho), info (azul)
+  fora:
+    fim: 'O servidor inteiro caiu: siga [[servidor-fora-do-ar]].'
+    tipo: alerta
+```
+````
+
+O `npm run check` confere se toda opção aponta para um nó que existe, se todo nó é alcançável e se há pelo menos um fim.
+
+**Hardware** (` ```hardware `): um servidor de rack 2U desenhado (frente e traseira), com LEDs piscando, ventoinhas girando e peças clicáveis. Cada peça já tem uma explicação padrão; `notas` acrescenta um texto da página antes dela.
+
+````markdown
+```hardware
+titulo: 'O alerta diz "disco 2 com falha": qual gaveta puxar?'
+vista: frente              # frente, traseira ou ambas (padrão)
+falha: [disco-2]           # disco-0 a disco-7, fonte-1, fonte-2: acendem em âmbar
+destaque: [discos]         # peças que piscam chamando o clique; a primeira já abre selecionada
+tour: [discos, painel]     # ordem do "Próxima peça" e do tour guiado (padrão: todas)
+notas:
+  discos: 'Olhe a gaveta **2**: o LED de baixo está âmbar.'
+rodape: Texto curto embaixo do desenho.
+```
+````
+
+Peças da frente: `painel`, `botao`, `discos`, `etiqueta`, `usb-frente`. Da traseira: `slots`, `video`, `usb`, `idrac`, `rede`, `fontes`.
+
+**Medidores** (` ```medidores `): mostradores com ponteiro e faixa verde, amarela e vermelha, comparando cenários em abas. Sem `medidores:`, usa CPU (%), Memória (%), Disco (ms) e Rede (%).
+
+````markdown
+```medidores
+titulo: Ache o gargalo
+medidores:                 # opcional, até 6
+  - {nome: CPU, unidade: '%', max: 100, atencao: 70, critico: 90}
+  - {nome: Disco, unidade: ms, max: 100, atencao: 20, critico: 50}
+cenarios:                  # até 5; acima do max o ponteiro para no fim e mostra ▲
+  - nome: Normal
+    valores: {CPU: 25, Disco: 4}
+    nota: Tudo no verde.
+  - nome: Backup às 18h
+    valores: {CPU: 30, Disco: 180}
+    nota: 'O **disco** é o gargalo.'
+```
+````
+
 Cuidados com o YAML: ponha aspas em textos que têm `: ` no meio ou que começam com `**`, `[` ou crase. Linhas de tabela vão uma por linha (`- [a, b]`), nunca como `[[a, b]]` (isso vira link entre páginas).
 
 Fluxo de atualização:
@@ -189,8 +249,8 @@ Guarde o arquivo fora do navegador (OneDrive, Google Drive, pendrive). Ele não 
 | Nível | Nome | O que cobra |
 |---|---|---|
 | 1 | Fundamentos | IP, máscara, gateway, DNS, DHCP, portas, equipamentos |
-| 2 | Suporte N1 | Comandos do dia a dia, ler saídas, roteiro de "sem internet" |
-| 3 | Suporte N2 | Sub-redes, VLAN, NAT, firewall, acesso remoto |
+| 2 | Suporte N1 | Comandos do dia a dia, ler saídas, roteiro de "sem internet", chamados de servidor |
+| 3 | Suporte N2 | Sub-redes, VLAN, NAT, firewall, acesso remoto, administração de servidores |
 | 4 | Suporte N3 | AD e Microsoft 365, backup e ransomware, monitoramento e failover |
 | 5 | Projeto | Diagnóstico de cliente, matriz de riscos, custo em 5 anos, proposta |
 

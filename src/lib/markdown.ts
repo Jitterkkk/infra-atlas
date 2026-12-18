@@ -1,7 +1,20 @@
 import { Marked, type Token, type Tokens } from 'marked';
 import DOMPurify from 'dompurify';
 import { hrefDe, porId } from './content';
-import { lerAnatomia, lerCamadas, lerCena, type Anatomia, type Camadas, type Cena } from './visuais';
+import {
+  lerAnatomia,
+  lerCamadas,
+  lerCena,
+  lerFluxo,
+  lerHardware,
+  lerMedidores,
+  type Anatomia,
+  type Camadas,
+  type Cena,
+  type Fluxo,
+  type Hardware,
+  type Medidores,
+} from './visuais';
 
 export function slug(s: string): string {
   return s
@@ -86,11 +99,40 @@ function htmlCena(c: Cena): string {
   return `<div class="cena-raiz" data-cena="${esc(JSON.stringify({ ...c, titulo }))}"></div>\n`;
 }
 
+// Blocos interativos: o markdown deixa um <div class="visual-raiz" data-tipo data-visual> e o React
+// (components/Conteudo.tsx) monta o componente ali dentro. Os textos vão num atributo, então são
+// convertidos e sanitizados aqui mesmo.
+const linha = (s?: string) => (s ? DOMPurify.sanitize(inline(s)) : undefined);
+const bloco = (s?: string) => (s ? DOMPurify.sanitize(md.parse(s) as string) : undefined);
+const raiz = (tipo: string, dados: unknown) =>
+  `<div class="visual-raiz ${tipo}-raiz" data-tipo="${tipo}" data-visual="${esc(JSON.stringify(dados))}"></div>\n`;
+
+function htmlFluxo(f: Fluxo): string {
+  for (const n of f.nos) {
+    n.html = { pergunta: linha(n.pergunta), dica: bloco(n.dica), fim: bloco(n.fim) };
+    for (const o of n.opcoes) o.html = linha(o.texto);
+  }
+  return raiz('fluxo', { ...f, titulo: linha(f.titulo) });
+}
+
+function htmlHardware(h: Hardware): string {
+  for (const p of h.pecas) p.html = bloco(p.texto);
+  return raiz('hardware', { ...h, titulo: linha(h.titulo), rodape: linha(h.rodape) });
+}
+
+function htmlMedidores(m: Medidores): string {
+  for (const c of m.cenarios) c.html = bloco(c.nota);
+  return raiz('medidores', { ...m, titulo: linha(m.titulo) });
+}
+
 function htmlVisual(tipo: string, src: string): string | null {
   try {
     if (tipo === 'cena') return htmlCena(lerCena(src));
     if (tipo === 'anatomia') return htmlAnatomia(lerAnatomia(src));
     if (tipo === 'camadas') return htmlCamadas(lerCamadas(src));
+    if (tipo === 'fluxo') return htmlFluxo(lerFluxo(src));
+    if (tipo === 'hardware') return htmlHardware(lerHardware(src));
+    if (tipo === 'medidores') return htmlMedidores(lerMedidores(src));
   } catch (e) {
     return `<div class="visual-erro"><strong>Erro no bloco ${esc(tipo)}:</strong> ${esc((e as Error).message)}</div>\n`;
   }

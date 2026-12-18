@@ -2,9 +2,31 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { categoriaDe, porId } from '../lib/content';
 import { checklists, useStore } from '../lib/storage';
-import type { Cena as DadosCena } from '../lib/visuais';
+import type { Cena as DadosCena, Fluxo as DadosFluxo, Hardware as DadosHardware, Medidores as DadosMedidores } from '../lib/visuais';
 import { Cena } from './Cena';
+import { Fluxo } from './Fluxo';
+import { Hardware } from './Hardware';
+import { Medidores } from './Medidores';
 import { SeloCategoria, SeloTipo } from './Selos';
+
+type Montado =
+  | { el: HTMLElement; tipo: 'cena'; dados: DadosCena }
+  | { el: HTMLElement; tipo: 'fluxo'; dados: DadosFluxo }
+  | { el: HTMLElement; tipo: 'hardware'; dados: DadosHardware }
+  | { el: HTMLElement; tipo: 'medidores'; dados: DadosMedidores };
+
+function componente(v: Montado) {
+  switch (v.tipo) {
+    case 'cena':
+      return <Cena dados={v.dados} />;
+    case 'fluxo':
+      return <Fluxo dados={v.dados} />;
+    case 'hardware':
+      return <Hardware dados={v.dados} />;
+    case 'medidores':
+      return <Medidores dados={v.dados} />;
+  }
+}
 
 interface Previa {
   id: string;
@@ -16,27 +38,29 @@ interface Previa {
 /**
  * Mostra HTML já sanitizado e liga os comportamentos interativos:
  * prévia ao passar o mouse nos links entre termos, botão "Copiar" nos comandos
- * checklists que lembram o que você já marcou e as cenas animadas (```cena).
+ * checklists que lembram o que você já marcou e os blocos interativos (```cena, ```fluxo,
+ * ```hardware, ```medidores).
  */
 export function Conteudo({ html, chave }: { html: string; chave: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [previa, setPrevia] = useState<Previa | null>(null);
   const marcados = useStore(checklists)[chave];
-  const [cenas, setCenas] = useState<{ el: HTMLElement; dados: DadosCena }[]>([]);
+  const [visuais, setVisuais] = useState<Montado[]>([]);
 
-  // cenas animadas: o markdown deixa um <div class="cena-raiz" data-cena="..."> e o React monta ali dentro
+  // blocos interativos: o markdown deixa um <div> com os dados em JSON e o React monta ali dentro
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const achadas: { el: HTMLElement; dados: DadosCena }[] = [];
-    el.querySelectorAll<HTMLElement>('.cena-raiz').forEach((n) => {
+    const achados: Montado[] = [];
+    el.querySelectorAll<HTMLElement>('.cena-raiz, .visual-raiz').forEach((n) => {
       try {
-        achadas.push({ el: n, dados: JSON.parse(n.dataset.cena ?? '') as DadosCena });
+        if (n.classList.contains('cena-raiz')) achados.push({ el: n, tipo: 'cena', dados: JSON.parse(n.dataset.cena ?? '') });
+        else achados.push({ el: n, tipo: n.dataset.tipo as Montado['tipo'], dados: JSON.parse(n.dataset.visual ?? '') } as Montado);
       } catch {
-        n.textContent = 'Não foi possível montar esta cena.';
+        n.textContent = 'Não foi possível montar este exemplo visual.';
       }
     });
-    setCenas(achadas);
+    setVisuais(achados);
   }, [html]);
 
   // checklists: cada caixa ganha um índice e o estado marcado vem do navegador
@@ -131,7 +155,7 @@ export function Conteudo({ html, chave }: { html: string; chave: string }) {
   return (
     <>
       <div ref={ref} className="prosa" dangerouslySetInnerHTML={{ __html: html }} />
-      {cenas.map((c, i) => createPortal(<Cena dados={c.dados} />, c.el, `${chave}-${i}`))}
+      {visuais.map((v, i) => createPortal(componente(v), v.el, `${chave}-${i}`))}
       {previa && alvo && (
         <div
           className={`previa${previa.acima ? ' previa-acima' : ''}`}

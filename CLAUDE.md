@@ -28,6 +28,12 @@ O dono do repositório pediu exemplos que alguém iniciante consiga **olhar e en
 - em `Como funciona?`: uma ` ```cena ` animada passo a passo mostrando o pacote/fluxo, com `campos` (o que vai dentro do pacote) e `tabelas` (o que os equipamentos aprendem) quando ajudar;
 - em `Na prática`: um `> [!SITUACAO]` com um caso real de campo ("o usuário diz X → causa → comandos para confirmar → solução").
 
+Há também três blocos interativos para usar onde ajudarem (procedimentos de diagnóstico e termos de servidor, principalmente):
+
+- ` ```fluxo `: árvore de decisão (pergunta → respostas em botões → conclusão `ok`/`alerta`/`erro`/`info`). Use no `Passo a passo` de procedimentos de diagnóstico como "Mapa rápido", e em termos para resumir a `SITUACAO`.
+- ` ```hardware `: servidor de rack desenhado, com peças clicáveis, `falha` (disco ou fonte em âmbar), `destaque`, `tour` e `notas` por peça.
+- ` ```medidores `: mostradores (CPU, memória, disco, rede ou próprios) comparando cenários em abas.
+
 A sintaxe completa está no README (seção "Exemplos visuais") e o leitor/validador em `src/lib/visuais.ts`. Regras de autoria:
 
 - Cena com **no máximo 4 colunas** (`pos: [coluna, linha]`, aceita 0.5); use 2 linhas se precisar de mais equipamentos. Nomes curtos (até ~18 caracteres) e `linhas` com até ~22.
@@ -55,8 +61,8 @@ Provas por nível que testam o conteúdo do Atlas. Níveis: 1 Fundamentos, 2 Sup
 ## Código
 
 - `src/lib/content.ts` carrega os .md (import.meta.glob) e monta ligações, backlinks e o grafo.
-- `src/lib/markdown.ts` renderiza (marked + DOMPurify), `[[wikilinks]]`, callouts `> [!DICA]`, os blocos visuais (`cena`, `anatomia`, `camadas`) e divide por seções `##`.
-- `src/lib/visuais.ts` lê e valida os blocos visuais (usado pelo app e pelo `npm run check`; sem imports relativos, o Node roda o .ts direto). `src/components/Cena.tsx` desenha e anima a cena.
+- `src/lib/markdown.ts` renderiza (marked + DOMPurify), `[[wikilinks]]`, callouts `> [!DICA]`, os blocos visuais (`cena`, `anatomia`, `camadas`, `fluxo`, `hardware`, `medidores`) e divide por seções `##`.
+- `src/lib/visuais.ts` lê e valida os blocos visuais (usado pelo app e pelo `npm run check`; sem imports relativos, o Node roda o .ts direto). `src/components/Cena.tsx` desenha e anima a cena; `Fluxo.tsx`, `Hardware.tsx` e `Medidores.tsx` fazem os outros blocos interativos. O `markdown.ts` deixa um `<div>` com os dados em JSON e o `Conteudo.tsx` monta o componente ali.
 - `src/lib/desafios.ts` lê, valida e corrige as questões (usado pelo app e pelo `npm run check`, sem imports relativos). `src/pages/Desafios.tsx` tem a lista, as regras de nível e o "Teste-se"; `src/pages/Desafio.tsx` aplica a prova. Resultados ficam em `localStorage` (`atlas:desafios`).
 - `src/lib/backup.ts` exporta e importa o progresso (desafios, lidos, favoritos, checklists) num `.json` com `formato: infra-atlas-progresso` e `versao`. A importação valida tudo e junta sem apagar (melhor nota, primeira aprovação). Se mudar o formato dos dados guardados, suba `VERSAO` e mantenha a leitura dos arquivos antigos.
 - `src/lib/search.ts` usa MiniSearch (sem acento, fuzzy). `src/lib/storage.ts` guarda favoritos/progresso/checklists no localStorage.
