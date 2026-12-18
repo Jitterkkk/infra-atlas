@@ -2,7 +2,8 @@ import { useRef, useState, type ChangeEvent } from 'react';
 import { baixarBackup, importarBackup, lerBackup, temProgresso } from '../lib/backup';
 import { desafios, desafiosDe } from '../lib/content';
 import { NIVEIS, NOTA_MINIMA, QUESTOES_TREINO, type Desafio, type Nivel } from '../lib/desafios';
-import { checklists, favoritos, lidos, resultados, useStore, type ResultadoDesafio } from '../lib/storage';
+import { checklists, favoritos, labsFeitos, lidos, resultados, useStore, type ResultadoDesafio } from '../lib/storage';
+import { LABORATORIOS } from '../lab';
 import { Icone } from '../components/Icone';
 import { SeloCategoria } from '../components/Selos';
 
@@ -172,6 +173,7 @@ function PainelBackup() {
   useStore(lidos);
   useStore(favoritos);
   useStore(checklists);
+  const labs = useStore(labsFeitos);
   const entrada = useRef<HTMLInputElement>(null);
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
   const temResultado = Object.keys(r).length > 0;
@@ -182,6 +184,7 @@ function PainelBackup() {
     baixarBackup({
       nivel: `Nível ${nivel.n} · ${nivel.nome}`,
       desafiosAprovados: `${aprovados.length} de ${desafios.length}`,
+      laboratorios: `${Object.keys(labs).length} de ${LABORATORIOS.length}`,
     });
     setAviso({ tipo: 'ok', texto: 'Arquivo baixado. Guarde num lugar seguro (OneDrive, Google Drive, pendrive) para não depender deste navegador.' });
   };
@@ -198,6 +201,7 @@ function PainelBackup() {
         res.notasMelhores ? plural(res.notasMelhores, 'nota melhorada', 'notas melhoradas') : '',
         res.lidos ? plural(res.lidos, 'página lida', 'páginas lidas') : '',
         res.favoritos ? plural(res.favoritos, 'favorito', 'favoritos') : '',
+        res.novosLabs ? plural(res.novosLabs, 'laboratório terminado', 'laboratórios terminados') : '',
       ].filter(Boolean);
       const nivel = nivelAtual(resultados.get());
       const de = res.exportadoEm ? ` de ${dataBR(res.exportadoEm)}` : '';

@@ -6,6 +6,8 @@ import { ItemEntrada } from '../components/Selos';
 import { CartaoModulo } from './Modulos';
 import { PainelNivel } from './Desafios';
 import { desafios } from '../lib/content';
+import { LABORATORIOS } from '../lab';
+import { CartaoLab } from './Labs';
 
 export function Inicio({ abrirBusca }: { abrirBusca: () => void }) {
   const favs = useStore(favoritos);
@@ -37,6 +39,7 @@ export function Inicio({ abrirBusca }: { abrirBusca: () => void }) {
           <div><dt>Módulos</dt><dd>{modulos.length}</dd></div>
           <div><dt>Ligações</dt><dd>{arestas.length}</dd></div>
           {desafios.length > 0 && <div><dt>Desafios</dt><dd>{desafios.length}</dd></div>}
+          <div><dt>Laboratórios</dt><dd>{LABORATORIOS.length}</dd></div>
           {clientes.length > 0 && <div><dt>Clientes</dt><dd>{clientes.length}</dd></div>}
         </dl>
       </section>
@@ -49,6 +52,18 @@ export function Inicio({ abrirBusca }: { abrirBusca: () => void }) {
         <div className="grade-cartoes">
           {modulos.map((m) => (
             <CartaoModulo key={m.id} m={m} />
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <div className="cabecalho-secao">
+          <h2>Laboratório</h2>
+          <a href="#/lab" className="link-mais">Ver todos <Icone nome="direita" tamanho={14} /></a>
+        </div>
+        <div className="grade-cartoes">
+          {LABORATORIOS.slice(0, 3).map((l) => (
+            <CartaoLab key={l.id} lab={l} />
           ))}
         </div>
       </section>

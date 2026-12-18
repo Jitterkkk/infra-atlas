@@ -8,6 +8,7 @@
  *  - possíveis senhas/tokens escritos no texto (erro)
  *  - blocos visuais (```cena, ```anatomia, ```camadas) com YAML ou referências erradas (erro)
  *  - desafios (content/desafios): nível, questões (```questao) e páginas citadas (erro)
+ *  - laboratórios (src/lab/labs): id igual ao arquivo, "relacionados" e [[links]] para páginas que existem (erro)
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
@@ -210,13 +211,40 @@ for (const arquivo of arquivosDesafios) {
   }
 }
 
+// ============ Laboratórios ============
+// Os labs são TypeScript com imports relativos (o Node não roda direto), então a checagem lê o texto.
+const pastaLabs = join(raiz, 'src', 'lab', 'labs');
+const idsLabs = new Map();
+for (const f of readdirSync(pastaLabs).filter((x) => x.endsWith('.ts'))) {
+  const arquivo = join(pastaLabs, f);
+  const nome = rel(arquivo);
+  const texto = readFileSync(arquivo, 'utf8');
+  procurarSegredos(nome, texto);
+  const linhaDe = (i) => texto.slice(0, i).split('\n').length;
+  const citarLab = (alvo, onde) => {
+    const p = paginas.get(alvo);
+    if (!p) erros.push(`${onde}: "${alvo}" não existe`);
+    else if (p.local) erros.push(`${onde}: "${alvo}" é local (não vai para o GitHub)`);
+  };
+  const id = /^  id: '([^']+)'/m.exec(texto)?.[1];
+  const esperado = basename(f, '.ts');
+  if (!id) erros.push(`${nome}: não achei o "id" do laboratório`);
+  else if (id !== esperado) erros.push(`${nome}: id "${id}" diferente do nome do arquivo "${esperado}"`);
+  if (id && idsLabs.has(id)) erros.push(`${nome}: id "${id}" repetido (também em ${idsLabs.get(id)})`);
+  if (id) idsLabs.set(id, nome);
+  for (const m of texto.matchAll(/relacionados:\s*\[([^\]]*)\]/g)) {
+    for (const s of m[1].matchAll(/'([^']+)'/g)) citarLab(s[1], `${nome}:${linhaDe(m.index)}: "relacionados"`);
+  }
+  for (const w of texto.matchAll(WIKILINK)) citarLab(w[1].trim(), `${nome}:${linhaDe(w.index)}: link [[${w[1].trim()}]]`);
+}
+
 for (const a of avisos) console.warn(`AVISO  ${a}`);
 for (const e of erros) console.error(`ERRO   ${e}`);
 
 const locais = [...paginas.values()].filter((p) => p.local).length;
 console.log(
   `\n${paginas.size} páginas (${locais} locais), ${ligacoes} ligações, ${totalVisuais} exemplos visuais, ` +
-    `${idsDesafios.size} desafios (${totalQuestoes} questões), ${erros.length} erro(s), ${avisos.length} aviso(s).`,
+    `${idsDesafios.size} desafios (${totalQuestoes} questões), ${idsLabs.size} laboratórios, ${erros.length} erro(s), ${avisos.length} aviso(s).`,
 );
 if (erros.length) {
   console.error('Corrija os erros acima antes de fazer commit.');

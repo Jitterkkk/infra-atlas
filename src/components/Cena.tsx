@@ -14,7 +14,7 @@ const IY = 48; // centro do ícone dentro da célula
 const R = 25; // raio do círculo do equipamento
 const SALTO_MS = 950; // tempo de cada salto do pacote
 
-const GRUPO: Record<TipoEquipamento, string> = {
+export const GRUPO: Record<TipoEquipamento, string> = {
   pc: 'host',
   notebook: 'host',
   celular: 'host',

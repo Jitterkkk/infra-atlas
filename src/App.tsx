@@ -10,6 +10,8 @@ import { PaginaGlossario } from './pages/Glossario';
 import { PaginaMapa } from './pages/Mapa';
 import { PaginaDesafios } from './pages/Desafios';
 import { PaginaDesafio } from './pages/Desafio';
+import { PaginaLabs } from './pages/Labs';
+import { PaginaLab } from './pages/Lab';
 import { NaoEncontrado } from './pages/NaoEncontrado';
 import { REPO_URL } from './config';
 
@@ -53,6 +55,8 @@ export default function App() {
   else if (secao === 'grafo') pagina = <PaginaMapa key={query.get('foco') ?? ''} foco={query.get('foco')} />;
   else if (secao === 'd' && id) pagina = <PaginaDesafio key={id} id={id} />;
   else if (secao === 'd') pagina = <PaginaDesafios />;
+  else if (secao === 'lab' && id) pagina = <PaginaLab key={id} id={id} />;
+  else if (secao === 'lab') pagina = <PaginaLabs />;
   else pagina = <NaoEncontrado />;
 
   return (

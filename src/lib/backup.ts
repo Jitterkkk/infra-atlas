@@ -1,16 +1,19 @@
-import { checklists, favoritos, lidos, resultados, type ResultadoDesafio } from './storage';
+import { checklists, favoritos, labsFeitos, lidos, resultados, type ResultadoDesafio, type ResultadoLab } from './storage';
 
 /*
- * Cópia do progresso num arquivo .json: resultados dos desafios, páginas lidas,
- * favoritos e checklists marcadas. Serve para guardar a "prova" fora do navegador
+ * Cópia do progresso num arquivo .json: resultados dos desafios, laboratórios
+ * terminados, páginas lidas, favoritos e checklists marcadas. Serve para guardar a "prova" fora do navegador
  * e para levar o progresso para outro computador.
  *
  * Importar nunca apaga nada: junta o arquivo com o que já está no navegador e,
  * em cada desafio, fica com a melhor nota e a data da primeira aprovação.
+ *
+ * Versões: 1 = sem laboratórios; 2 = com o campo "labs". Arquivos da versão 1
+ * continuam sendo aceitos (só não trazem laboratórios).
  */
 
 export const FORMATO = 'infra-atlas-progresso';
-export const VERSAO = 1;
+export const VERSAO = 2;
 const TAMANHO_MAXIMO = 2 * 1024 * 1024;
 const MAX_ITENS = 5000;
 
@@ -27,6 +30,7 @@ export interface Backup {
     lidos: string[];
     favoritos: string[];
     checklists: Record<string, number[]>;
+    labs: Record<string, ResultadoLab>;
   };
 }
 
@@ -37,6 +41,8 @@ export interface ResumoImportacao {
   notasMelhores: number;
   lidos: number;
   favoritos: number;
+  /** Laboratórios que o arquivo trouxe e ainda não estavam terminados aqui. */
+  novosLabs: number;
   /** false quando tudo o que o arquivo tem já estava no navegador. */
   mudou: boolean;
 }
@@ -54,6 +60,7 @@ export function montarBackup(resumo?: Backup['resumo']): Backup {
       lidos: lidos.get(),
       favoritos: favoritos.get(),
       checklists: checklists.get(),
+      labs: labsFeitos.get(),
     },
   };
 }
@@ -63,7 +70,8 @@ export function temProgresso(): boolean {
     Object.keys(resultados.get()).length > 0 ||
     lidos.get().length > 0 ||
     favoritos.get().length > 0 ||
-    Object.keys(checklists.get()).length > 0
+    Object.keys(checklists.get()).length > 0 ||
+    Object.keys(labsFeitos.get()).length > 0
   );
 }
 
@@ -148,6 +156,14 @@ export function lerBackup(texto: string): Backup {
     }
   }
 
+  const labs: [string, ResultadoLab][] = [];
+  if (dados.labs !== undefined) {
+    if (!ehObjeto(dados.labs)) throw new Error('O campo "labs" do arquivo está estragado.');
+    for (const [id, v] of Object.entries(dados.labs).slice(0, MAX_ITENS)) {
+      if (/^[a-z0-9][a-z0-9-]*$/.test(id) && chaveValida(id) && ehObjeto(v) && ehData(v.concluidoEm)) labs.push([id, { concluidoEm: v.concluidoEm }]);
+    }
+  }
+
   return {
     formato: FORMATO,
     versao: bruto.versao,
@@ -157,6 +173,7 @@ export function lerBackup(texto: string): Backup {
       lidos: listaDeTextos(dados.lidos, 'lidos'),
       favoritos: listaDeTextos(dados.favoritos, 'favoritos'),
       checklists: Object.fromEntries(listas),
+      labs: Object.fromEntries(labs),
     },
   };
 }
@@ -182,7 +199,7 @@ export function juntarResultado(a: ResultadoDesafio | undefined, b: ResultadoDes
 
 const unir = (a: string[], b: string[]) => [...new Set([...a, ...b])];
 
-const fotografia = () => JSON.stringify([resultados.get(), lidos.get(), favoritos.get(), checklists.get()]);
+const fotografia = () => JSON.stringify([resultados.get(), lidos.get(), favoritos.get(), checklists.get(), labsFeitos.get()]);
 
 export function importarBackup(b: Backup): ResumoImportacao {
   const inicio = fotografia();
@@ -212,6 +229,16 @@ export function importarBackup(b: Backup): ResumoImportacao {
     return Object.fromEntries(mapa);
   });
 
+  const labsAntes = labsFeitos.get();
+  const novosLabs = Object.keys(b.dados.labs).filter((id) => !labsAntes[id]).length;
+  labsFeitos.set((atual) => {
+    const mapa = new Map(Object.entries(atual));
+    for (const [id, r] of Object.entries(b.dados.labs)) {
+      mapa.set(id, { concluidoEm: maisCedo(mapa.get(id)?.concluidoEm, r.concluidoEm) ?? r.concluidoEm });
+    }
+    return Object.fromEntries(mapa);
+  });
+
   return {
     exportadoEm: b.exportadoEm,
     aprovados: entradas.filter(([, r]) => r.aprovadoEm).length,
@@ -219,6 +246,7 @@ export function importarBackup(b: Backup): ResumoImportacao {
     notasMelhores,
     lidos: lidos.get().length - lidosAntes,
     favoritos: favoritos.get().length - favsAntes,
+    novosLabs,
     mudou: fotografia() !== inicio,
   };
 }

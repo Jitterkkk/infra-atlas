@@ -71,6 +71,13 @@ export interface ResultadoDesafio {
 }
 export const resultados = criarStore<Record<string, ResultadoDesafio>>('desafios', {});
 
+/** Laboratórios terminados (todas as missões cumpridas). A rede simulada não é guardada. */
+export interface ResultadoLab {
+  /** Data (ISO) da primeira vez que terminou. */
+  concluidoEm: string;
+}
+export const labsFeitos = criarStore<Record<string, ResultadoLab>>('labs', {});
+
 export function alternar(store: Store<string[]>, id: string) {
   store.set((lista) => (lista.includes(id) ? lista.filter((x) => x !== id) : [...lista, id]));
 }

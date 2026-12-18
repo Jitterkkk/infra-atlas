@@ -88,6 +88,18 @@ const CAMINHOS: Record<string, React.ReactNode> = {
   mais: <path d="M12 5v14M5 12h14" />,
   menos: <path d="M5 12h14" />,
   fechar: <path d="M6 6l12 12M18 6 6 18" />,
+  frasco: (
+    <>
+      <path d="M9 3h6M10 3v6.5L4.6 18.8A1.5 1.5 0 0 0 5.9 21h12.2a1.5 1.5 0 0 0 1.3-2.2L14 9.5V3" />
+      <path d="M7.2 15h9.6" />
+    </>
+  ),
+  recomecar: (
+    <>
+      <path d="M3 12a9 9 0 1 0 2.8-6.5L3 8" />
+      <path d="M3 3v5h5" />
+    </>
+  ),
   passos: (
     <>
       <path d="M9 6h11M9 12h11M9 18h11" />
