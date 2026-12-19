@@ -18,6 +18,8 @@ import { TelaCelular, TelaNavegador, type Memoria } from '../components/lab/Nave
 import { PainelDvr, PainelOnu, TelaTraseira } from '../components/lab/RoteadorWeb';
 import { DiagramaVpc, TelaVm } from '../components/lab/ConsoleNuvem';
 import { TelaAgente, TelaMonitor } from '../components/lab/ZabbixWeb';
+import { CartaoBmc } from '../components/lab/GerenciaWeb';
+import { ServidorFisico } from '../components/lab/ServidorFisico';
 import { NaoEncontrado } from './NaoEncontrado';
 
 interface EstadoTerminal {
@@ -47,6 +49,7 @@ const ROTULO_TELA: Record<Tela, string> = {
   vm: 'Máquina virtual',
   agente: 'Agente Zabbix',
   monitor: 'Servidor Zabbix',
+  hardware: 'Hardware',
 };
 
 const SISTEMA: Record<Dispositivo['sistema'], string> = {
@@ -62,7 +65,7 @@ const SISTEMA: Record<Dispositivo['sistema'], string> = {
 };
 
 const sistemaDe = (d: Dispositivo) =>
-  d.vm ? `${IMAGENS[d.vm.imagem].nome} · VM na nuvem` : d.proxyZabbix ? 'Debian 12 · Zabbix proxy 7.0' : d.zabbix ? `Zabbix server ${d.zabbix.versao} · na nuvem` : SISTEMA[d.sistema];
+  d.bmc ? `Atlas RMC · firmware ${d.bmc.firmware}` : d.chassi ? `Windows Server 2022 · ${d.chassi.marca} ${d.chassi.modelo} (físico)` : d.vm ? `${IMAGENS[d.vm.imagem].nome} · VM na nuvem` : d.proxyZabbix ? 'Debian 12 · Zabbix proxy 7.0' : d.zabbix ? `Zabbix server ${d.zabbix.versao} · na nuvem` : SISTEMA[d.sistema];
 
 function rotuloTela(t: Tela, d: Dispositivo) {
   if (t === 'terminal') return d.sistema === 'routeros' ? 'Terminal' : 'PowerShell';
@@ -226,6 +229,8 @@ function Bancada({ lab, recomecar }: { lab: Laboratorio; recomecar: () => void }
         <PainelOnu key={d.id} {...props} />
       ) : d.tipo === 'camera' ? (
         <PainelDvr key={d.id} {...props} />
+      ) : d.bmc ? (
+        <CartaoBmc key={d.id} rede={rede} d={d} />
       ) : null;
       break;
     case 'navegador':
@@ -252,6 +257,9 @@ function Bancada({ lab, recomecar }: { lab: Laboratorio; recomecar: () => void }
       break;
     case 'monitor':
       corpo = d.zabbix ? <TelaMonitor key={d.id} rede={rede} d={d} /> : null;
+      break;
+    case 'hardware':
+      corpo = d.chassi ? <ServidorFisico key={d.id} {...props} /> : null;
       break;
   }
 

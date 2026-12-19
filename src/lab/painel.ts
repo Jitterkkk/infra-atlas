@@ -265,6 +265,7 @@ export type Pagina =
   | { tipo: 'nuvem'; disp: string }
   | { tipo: 'web-vm'; disp: string }
   | { tipo: 'zabbix'; disp: string }
+  | { tipo: 'bmc'; disp: string }
   | { tipo: 'erro'; codigo: CodigoErro; host: string };
 
 /** "http://192.168.0.1:8080/x" → host, porta e o texto da barra de endereço. */
@@ -286,6 +287,7 @@ function paginaDe(alvo: Dispositivo, externo = false): Pagina | null {
   if (alvo.tipo === 'camera') return { tipo: 'camera', disp: alvo.id, externo };
   if (alvo.tipo === 'impressora') return { tipo: 'impressora', disp: alvo.id };
   if (alvo.vm) return { tipo: 'web-vm', disp: alvo.id };
+  if (alvo.bmc) return { tipo: 'bmc', disp: alvo.id };
   return null;
 }
 

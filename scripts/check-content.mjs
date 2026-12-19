@@ -226,7 +226,8 @@ for (const f of readdirSync(pastaLabs).filter((x) => x.endsWith('.ts'))) {
     if (!p) erros.push(`${onde}: "${alvo}" não existe`);
     else if (p.local) erros.push(`${onde}: "${alvo}" é local (não vai para o GitHub)`);
   };
-  const id = /^  id: '([^']+)'/m.exec(texto)?.[1];
+  // o id do próprio laboratório (o arquivo pode ter outros objetos com id antes, como equipamentos)
+  const id = /:\s*Laboratorio\s*=\s*\{\s*id:\s*'([^']+)'/.exec(texto)?.[1] ?? /^  id: '([^']+)'/m.exec(texto)?.[1];
   const esperado = basename(f, '.ts');
   if (!id) erros.push(`${nome}: não achei o "id" do laboratório`);
   else if (id !== esperado) erros.push(`${nome}: id "${id}" diferente do nome do arquivo "${esperado}"`);

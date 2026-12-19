@@ -117,13 +117,92 @@ export interface Disco {
   usadoGB: number;
 }
 
+/** Backup do Windows Server (Get-WBSummary / wbadmin). */
+export interface BackupWindows {
+  /** Data e hora do último backup que deu certo, como aparece no Windows (dd/mm/aaaa hh:mm:ss). */
+  ultimo: string;
+  proximo: string;
+  versoes: number;
+  destino: string;
+  /** 0 = sucesso. */
+  resultado: number;
+}
+
 export interface Servidor {
   servicos: Servico[];
   pastas: Pasta[];
   eventos: EventoServidor[];
   discos: Disco[];
+  backup?: BackupWindows;
   /** Controlador de domínio: usuários e grupos do AD. */
   ad?: { dominio: string; usuarios: { login: string; nome: string; grupos: string[] }[]; grupos: string[] };
+}
+
+/* ============ Hardware do servidor físico e a controladora de gerência (BMC) ============ */
+
+export type EstadoDiscoFisico = 'online' | 'falha' | 'rebuild' | 'estrangeiro' | 'pronto';
+
+export interface DiscoFisico {
+  modelo: string;
+  tamanhoGB: number;
+  serie: string;
+  estado: EstadoDiscoFisico;
+  /** Rebuild: 0 a 100. */
+  progresso?: number;
+  /** Volume de que o disco faz parte (o disco guarda isso nele mesmo). */
+  volume?: string;
+}
+
+export interface VolumeRaid {
+  id: string;
+  nome: string;
+  nivel: 'RAID 1' | 'RAID 5' | 'RAID 6' | 'RAID 10';
+  /** Baias que formam o volume. */
+  baias: number[];
+  tamanhoGB: number;
+  /** Unidade que o Windows vê. */
+  letra: string;
+  /** A unidade sumiu do Windows (volume parado): guardada aqui até voltar. */
+  guardado?: Disco;
+}
+
+export interface EventoHardware {
+  /** Segundos do dia. */
+  hora: number;
+  dia: string;
+  sev: 'critico' | 'aviso' | 'info';
+  msg: string;
+}
+
+export interface Chassi {
+  marca: string;
+  modelo: string;
+  serviceTag: string;
+  /** 8 baias na frente; null = gaveta vazia. */
+  baias: (DiscoFisico | null)[];
+  volumes: VolumeRaid[];
+  /** Fonte 1 e fonte 2: o cabo de energia está ligado e a tomada tem energia. */
+  fontes: { watts: number; cabo: boolean }[];
+  /** Disco que saiu da gaveta e está na mão do técnico. */
+  naMao?: DiscoFisico | null;
+  /** Discos novos na caixa que chegou da garantia. */
+  caixa: DiscoFisico[];
+  /** Discos com defeito separados para devolver ao fabricante. */
+  devolucao?: DiscoFisico[];
+  /** Baia com o LED de identificação piscando. */
+  piscando?: number;
+  log: EventoHardware[];
+  /** Relógio da controladora (segundos do dia) e o dia. */
+  relogio: number;
+  dia: string;
+}
+
+/** A controladora de gerência (BMC) que mora dentro do servidor, com rede própria. */
+export interface Bmc {
+  /** Servidor em que ela está. */
+  de: string;
+  firmware: string;
+  usuario: string;
 }
 
 /* ============ Nuvem ============ */
@@ -305,6 +384,10 @@ export interface Dispositivo {
   agente?: AgenteZabbix;
   /** Zabbix proxy: nome dele no Zabbix. */
   proxyZabbix?: string;
+  /** Servidor físico: discos, RAID e fontes. */
+  chassi?: Chassi;
+  /** Controladora de gerência (BMC) de um servidor físico. */
+  bmc?: Bmc;
 }
 
 export interface Cabo {
@@ -378,7 +461,8 @@ export type Tela =
   | 'vpc'
   | 'vm'
   | 'agente'
-  | 'monitor';
+  | 'monitor'
+  | 'hardware';
 
 export interface Contexto {
   rede: Rede;

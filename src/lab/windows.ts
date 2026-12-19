@@ -7,6 +7,7 @@ import { ehIP, mascaraDe } from './ip';
 import { animacaoDe, clonar, disp, donoDoIP, rastrear, resolver, semDominio, temLink, testarPorta, type RespostaDns } from './rede';
 import type { Dispositivo, EtapaAnimacao, EventoLab, LinhaSaida, NivelNtfs, NivelPermissao, Pasta, Rede, Resultado } from './tipos';
 import { CAMINHO_CONF, logAgente, pararAgente, recarregarAgente, SERVICO_AGENTE, textoConf } from './zabbix';
+import { discosNoWindows } from './hardware';
 
 /* ============ Utilidades ============ */
 
@@ -434,6 +435,71 @@ function getWinEvent(r: Rede, d: Dispositivo, linha: string): Resultado {
   return finalizar(r, out, [{ tipo: 'eventos', disp: d.id }]);
 }
 
+function getPhysicalDisk(r: Rede, d: Dispositivo): Resultado {
+  if (!d.chassi) {
+    const out = [L(''), L(`${col('Number', 7)}${col('FriendlyName', 26)}${col('MediaType', 12)}${col('HealthStatus', 13)}Size`), L(`${col('------', 7)}${col('------------', 26)}${col('---------', 12)}${col('------------', 13)}----`)];
+    d.servidor!.discos.forEach((dk, i) => out.push(L(`${col(i, 7)}${col('Virtual HD', 26)}${col('Unspecified', 12)}${col('Healthy', 13)}${fmtGB(dk.totalGB)}`)));
+    return finalizar(r, [...out, L('')], [{ tipo: 'discos-fisicos', disp: d.id }]);
+  }
+  return finalizar(
+    r,
+    [...discosNoWindows(d), L('Com controladora RAID, o Windows vê um disco por volume. O estado de cada disco de verdade fica na controladora (página de gerência do servidor).', 'dica')],
+    [{ tipo: 'discos-fisicos', disp: d.id }],
+  );
+}
+
+/** Get-WBSummary: o resumo do Backup do Windows Server. */
+function getWbSummary(r: Rede, d: Dispositivo): Resultado {
+  const b = d.servidor!.backup;
+  if (!b) return finalizar(r, [L("Get-WBSummary : O termo 'Get-WBSummary' não é reconhecido. Instale o recurso Backup do Windows Server.", 'erro')], [{ tipo: 'backup', disp: d.id, ok: false }]);
+  const linhas: [string, string][] = [
+    ['NextBackupTime', b.proximo],
+    ['NumberOfVersions', String(b.versoes)],
+    ['LastSuccessfulBackupTime', b.ultimo],
+    ['LastSuccessfulBackupTargetPath', b.destino],
+    ['LastSuccessfulBackupTargetLabel', `${d.nome} 2025_03_10 18:12 DISK_01`],
+    ['LastBackupTime', b.ultimo],
+    ['LastBackupTarget', b.destino],
+    ['DetailedMessage', ''],
+    ['LastBackupResultHR', String(b.resultado)],
+    ['LastBackupResultDetailedHR', String(b.resultado)],
+    ['CurrentOperationStatus', 'NoOperationInProgress'],
+  ];
+  return finalizar(
+    r,
+    [L(''), ...linhas.map(([k, v]) => L(`${col(k, 36)}: ${v}`, k === 'LastSuccessfulBackupTime' || (k === 'LastBackupResultHR' && b.resultado === 0) ? 'ok' : undefined)), L('')],
+    [{ tipo: 'backup', disp: d.id, ok: b.resultado === 0 }],
+  );
+}
+
+/** wbadmin get versions: as cópias que dá para restaurar. */
+function wbadmin(r: Rede, d: Dispositivo, t: string[]): Resultado {
+  const b = d.servidor!.backup;
+  const sub = t.slice(1).map((x) => x.toLowerCase()).join(' ');
+  const cab = [L('wbadmin 1.0 - Ferramenta de linha de comando de backup'), L('(C) Copyright Microsoft Corporation. Todos os direitos reservados.'), L('')];
+  if (sub !== 'get versions') return finalizar(r, [...cab, L('ERRO - Comando não suportado neste laboratório. Use: wbadmin get versions', 'erro')]);
+  if (!b) return finalizar(r, [...cab, L('ERRO - Não há backups disponíveis.', 'erro')], [{ tipo: 'backup', disp: d.id, ok: false }]);
+  const [dia, h] = b.ultimo.split(' ');
+  const [dd, mm, aaaa] = dia.split('/');
+  // o identificador da versão é em UTC (3 horas a mais que o horário de Brasília)
+  const utc = new Date(Date.UTC(Number(aaaa), Number(mm) - 1, Number(dd), Number(h.slice(0, 2)) + 3, Number(h.slice(3, 5))));
+  const id = `${String(utc.getUTCMonth() + 1).padStart(2, '0')}/${String(utc.getUTCDate()).padStart(2, '0')}/${utc.getUTCFullYear()}-${String(utc.getUTCHours()).padStart(2, '0')}:${String(utc.getUTCMinutes()).padStart(2, '0')}`;
+  return finalizar(
+    r,
+    [
+      ...cab,
+      L(`Hora do backup: ${dia} ${h.slice(0, 5)}`, 'ok'),
+      L(`Destino de backup: Disco rígido externo rotulado ${d.nome} 2025_03_10 18:12 DISK_01`),
+      L(`Identificador da versão: ${id}`),
+      L('Pode recuperar: Volume(s), Arquivo(s), Aplicativo(s), Recuperação bare metal, Estado do sistema'),
+      L('Instantâneo ID: {6f1c2a9e-3b7d-4e52-9a18-0c4d7e2b5f31}'),
+      L(''),
+      L(`(${b.versoes} versões no disco de backup; esta é a mais recente.)`, 'dica'),
+    ],
+    [{ tipo: 'backup', disp: d.id, ok: b.resultado === 0 }],
+  );
+}
+
 function getVolume(r: Rede, d: Dispositivo): Resultado {
   const out = [L(''), L(`${col('DriveLetter', 12)}${col('FriendlyName', 13)}${col('FileSystemType', 15)}${col('HealthStatus', 13)}${col('SizeRemaining', 15)}Size`), L(`${col('-----------', 12)}${col('------------', 13)}${col('--------------', 15)}${col('------------', 13)}${col('-------------', 15)}----`)];
   d.servidor!.discos.forEach((dk) => out.push(L(`${col(dk.letra, 12)}${col(dk.rotulo, 13)}${col('NTFS', 15)}${col('Healthy', 13)}${col(fmtGB(livre(dk)), 15)}${fmtGB(dk.totalGB)}`, livre(dk) < 1 ? 'erro' : undefined)));
@@ -678,6 +744,8 @@ const AJUDA_SERVIDOR = [
   'Get-Content <arquivo> [-Tail 10]     lê um arquivo de texto (configuração, log)',
   'Get-WinEvent -LogName System -MaxEvents 10',
   'Get-Volume                            espaço nos discos',
+  'Get-PhysicalDisk                      discos que o Windows enxerga',
+  'Get-WBSummary / wbadmin get versions  o último backup do Windows Server',
   'Get-ChildItem <pasta>                 lista arquivos (dir e ls também)',
   'Move-Item <arquivo> <destino>',
   'New-SmbShare / Get-SmbShare           compartilhamentos',
@@ -785,6 +853,13 @@ export function executarWindows(r: Rede, id: string, linha: string): Resultado {
         return ev(getWinEvent(r, d, linha));
       case 'get-volume':
         return ev(getVolume(r, d));
+      case 'get-physicaldisk':
+        return ev(getPhysicalDisk(r, d));
+      case 'get-wbsummary':
+        return ev(getWbSummary(r, d));
+      case 'wbadmin':
+      case 'wbadmin.exe':
+        return ev(wbadmin(r, d, t));
       case 'get-childitem':
       case 'dir':
       case 'ls':

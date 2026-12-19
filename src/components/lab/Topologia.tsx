@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { GRUPO, ICONES } from '../Cena';
 import { temLink } from '../../lab/rede';
+import { saudeGeral } from '../../lab/hardware';
 import type { Dispositivo, EtapaAnimacao, Rede } from '../../lab/tipos';
 
 /*
@@ -55,6 +56,10 @@ function linhasDe(r: Rede, d: Dispositivo): { texto: string; classe?: string }[]
     if (!temLink(r, d.id)) out.push({ texto: semFio ? 'sem Wi-Fi' : 'sem cabo', classe: 'erro' });
     else if (!d.ip.ip) out.push({ texto: 'sem IP', classe: 'alerta' });
     else out.push({ texto: d.ip.ip, classe: d.ip.apipa ? 'alerta' : 'ok' });
+  }
+  if (d.chassi && out.length < 2) {
+    const s = saudeGeral(d.chassi);
+    out.push(s === 'ok' ? { texto: 'hardware ok', classe: 'ok' } : { texto: s === 'critico' ? 'hardware: falha' : 'hardware: aviso', classe: s === 'critico' ? 'erro' : 'alerta' });
   }
   if (d.nota && out.length < 2) out.push({ texto: d.nota, classe: 'nota' });
   return out;

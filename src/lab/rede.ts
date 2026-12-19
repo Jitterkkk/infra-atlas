@@ -613,6 +613,7 @@ export function portaAberta(r: Rede, alvoId: string, porta: number): boolean {
   if (d.roteador) return [22, 8291].includes(porta);
   if (d.tipo === 'impressora') return [80, 443, 631, 9100].includes(porta);
   if (d.tipo === 'camera') return [80, 554].includes(porta);
+  if (d.bmc) return [22, 80, 443].includes(porta);
   if (d.vm) {
     if (d.vm.estado !== 'executando') return false;
     if (porta === 22) return d.vm.imagem !== 'windows' && !d.vm.parados.includes('ssh');

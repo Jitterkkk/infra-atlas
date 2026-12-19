@@ -5,6 +5,7 @@ import { redeWifi, temLink } from '../../lab/rede';
 import type { Dispositivo, Rede, Resultado } from '../../lab/tipos';
 import { ConsoleNuvem, PaginaNginx } from './ConsoleNuvem';
 import { ZabbixWeb } from './ZabbixWeb';
+import { GerenciaWeb } from './GerenciaWeb';
 import { PainelRoteador } from './RoteadorWeb';
 import type { PropsTela } from './TelasWindows';
 
@@ -192,6 +193,7 @@ function tituloDa(rede: Rede, p: Pagina | null, endereco: string): string {
   if (p.tipo === 'nuvem') return 'Console · Atlas Cloud';
   if (p.tipo === 'web-vm') return 'Welcome to nginx!';
   if (p.tipo === 'zabbix') return 'Zabbix';
+  if (p.tipo === 'bmc') return 'Atlas RMC';
   return endereco;
 }
 
@@ -241,6 +243,21 @@ function ConteudoPagina({ rede, origem, pagina, agir, logados, setLogado }: Prop
         <ZabbixWeb
           rede={rede}
           zbxId={pagina.disp}
+          agir={agir}
+          sessao={sessao}
+          setSessao={(u) => {
+            if (sessao) setLogado(`${pagina.disp}|${sessao}`, false);
+            if (u) setLogado(`${pagina.disp}|${u}`, true);
+          }}
+        />
+      );
+    }
+    case 'bmc': {
+      const sessao = logados.find((x) => x.startsWith(`${pagina.disp}|`))?.split('|')[1] ?? null;
+      return (
+        <GerenciaWeb
+          rede={rede}
+          bmcId={pagina.disp}
           agir={agir}
           sessao={sessao}
           setSessao={(u) => {

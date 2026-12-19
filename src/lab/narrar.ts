@@ -80,6 +80,7 @@ export function narrar(r: Rede, eventos: EventoLab[]): string | null {
             nuvem: 'é o console do provedor de nuvem, um site como outro qualquer',
             'web-vm': 'o pedido entrou pelo IP público, passou pelo grupo de segurança e o nginx da VM respondeu',
             zabbix: 'é o frontend do Zabbix da empresa de suporte, lá na nuvem',
+            bmc: 'é a controladora de gerência do servidor, na rede só da TI (o roteador levou o pacote da LAN até ela)',
           };
           return `${nome(e.disp)} abriu ${e.alvo}: ${o[e.texto ?? ''] ?? 'a página veio da internet'}.`;
         }
@@ -125,6 +126,48 @@ export function narrar(r: Rede, eventos: EventoLab[]): string | null {
         return e.alvo === 'nginx' ? 'nginx instalado: o servidor web já subiu e escuta na porta 80, dentro da VM.' : 'Lista de pacotes atualizada.';
       case 'authlog':
         return e.ok ? 'No log, só o seu acesso: os robôs nem chegam na VM.' : 'O log mostra robôs tentando entrar: é o preço de deixar o SSH aberto para o mundo.';
+      case 'bmc-login':
+        return e.ok ? 'Login na controladora feito: daqui você vê o hardware do servidor por dentro.' : 'A controladora recusou o login: confira o usuário.';
+      case 'bmc-piscar':
+        if (!e.ok) return 'LED de identificação apagado.';
+        return e.texto === 'falha'
+          ? `O LED azul da gaveta ${e.alvo} está piscando: é o disco com falha. Na frente do servidor, é essa a gaveta que sai.`
+          : `O LED azul da gaveta ${e.alvo} está piscando, mas esse disco está ${e.texto === 'online' ? 'bom (Online)' : e.texto}. Confira o número da gaveta do disco Failed.`;
+      case 'esperar':
+        return `Passou ${e.alvo} hora: o rebuild andou.`;
+      case 'rebuild-fim':
+        return `Rebuild terminado: o disco da gaveta ${e.alvo} está Online e o volume voltou a ter redundância.`;
+      case 'bmc-estrangeiro':
+        if (!e.ok) return 'Não há configuração estrangeira para importar.';
+        return e.alvo === 'importar' ? 'Configuração importada: a controladora voltou a usar o disco e o volume voltou.' : 'Configuração estrangeira apagada: o disco virou um disco vazio (Ready).';
+      case 'disco-guardar':
+        return e.ok ? `Disco com defeito (S/N ${e.alvo}) separado para devolver ao fabricante pela garantia.` : 'Disco deixado na bancada.';
+      case 'disco-mao-cheia':
+        return 'Sua mão já está ocupada: coloque o disco que está com você numa gaveta vazia antes de puxar outro.';
+      case 'disco-tirar': {
+        const [estado, volume] = (e.texto ?? '').split('|');
+        if (estado === 'falha') return `Disco com falha fora da gaveta ${e.alvo}. A gaveta está vazia: coloque o disco novo nela, na mesma posição.`;
+        if (volume === 'offline') return `Você puxou um disco BOM de um volume que já estava degradado: o volume parou e a unidade sumiu do Windows. Coloque o disco de volta na mesma gaveta.`;
+        return `Disco funcionando fora da gaveta ${e.alvo}: o volume ficou sem redundância. Em servidor de cliente, só puxe o disco que a controladora mandou piscar.`;
+      }
+      case 'disco-colocar':
+        return (
+          {
+            rebuild: `Disco na gaveta ${e.alvo}: a controladora começou o rebuild sozinha, copiando a paridade dos outros discos para ele.`,
+            estrangeiro: `Disco de volta na gaveta ${e.alvo}, mas a controladora não confia mais nele: aparece como configuração estrangeira (Foreign). Importe na página da controladora.`,
+            falha: `Você colocou de volta o disco com defeito na gaveta ${e.alvo}: ele continua Failed.`,
+            pronto: `Disco novo na gaveta ${e.alvo}, mas ela não faz parte de nenhum volume: ficou como Ready, sem uso.`,
+            online: `Disco na gaveta ${e.alvo}.`,
+          } as Record<string, string>
+        )[e.texto ?? ''] ?? `Disco na gaveta ${e.alvo}.`;
+      case 'fonte-cabo':
+        if (e.texto === 'desligou') return 'As duas fontes ficaram sem energia: o servidor desligou na hora, sem desligar o Windows direito.';
+        if (!e.ok) return `Cabo da fonte ${e.alvo} desligado: o servidor segue pela outra fonte, mas sem redundância.`;
+        return e.texto === 'redundante' ? `Cabo da fonte ${e.alvo} ligado: as duas fontes com energia, redundância de volta.` : `Cabo da fonte ${e.alvo} ligado.`;
+      case 'backup':
+        return e.ok ? 'O backup da noite passada rodou certo: se algo der errado na troca, há de onde restaurar.' : 'Não há backup para conferir neste servidor.';
+      case 'discos-fisicos':
+        return 'O Windows vê um disco por volume e diz Healthy: quem sabe dos discos de verdade é a controladora.';
       case 'zabbix-login':
         return e.ok ? 'Login no Zabbix feito.' : 'O Zabbix recusou o login: confira o usuário.';
       case 'zabbix-ack':
