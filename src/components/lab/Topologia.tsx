@@ -45,6 +45,7 @@ function linhasDe(r: Rede, d: Dispositivo): { texto: string; classe?: string }[]
     return out;
   }
   if (d.nuvem) return [{ texto: d.nuvem.vpc.cidr }, { texto: d.nuvem.provedor, classe: 'nota' }];
+  if (d.zabbix) return [{ texto: d.zabbix.url, classe: 'ok' }, { texto: d.nota ?? 'Zabbix server', classe: 'nota' }];
   if (d.roteador) {
     const ends = d.roteador.enderecos.slice(0, 2);
     if (!ends.length) out.push({ texto: 'sem IP', classe: 'alerta' });

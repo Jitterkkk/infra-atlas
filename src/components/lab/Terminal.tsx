@@ -12,6 +12,7 @@ export function Terminal({
   historico,
   estilo,
   sugestao,
+  intro,
   onEnviar,
 }: {
   linhas: LinhaSaida[];
@@ -19,6 +20,8 @@ export function Terminal({
   historico: string[];
   estilo: 'windows' | 'routeros' | 'linux';
   sugestao: { texto: string; chave: number } | null;
+  /** Primeira linha, antes de qualquer comando (troca o texto padrão do estilo). */
+  intro?: string;
   onEnviar: (linha: string) => void;
 }) {
   const [entrada, setEntrada] = useState('');
@@ -91,11 +94,12 @@ export function Terminal({
       <div className="lab-terminal-saida" ref={fundo} aria-live="polite">
         {linhas.length === 0 && (
           <div className="lab-term-linha dica">
-            {estilo === 'routeros'
+            {intro ??
+              (estilo === 'routeros'
               ? 'MikroTik RouterOS 7.16. Digite ajuda para ver os comandos.'
               : estilo === 'linux'
                 ? 'Conectado por SSH. Digite ajuda para ver os comandos.'
-                : 'Windows PowerShell. Digite ajuda para ver os comandos que funcionam aqui.'}
+                : 'Windows PowerShell. Digite ajuda para ver os comandos que funcionam aqui.')}
           </div>
         )}
         {linhas.slice(0, mostradas).map((l, i) => (

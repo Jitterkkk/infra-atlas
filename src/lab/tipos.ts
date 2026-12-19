@@ -191,6 +191,81 @@ export interface MaquinaVirtual {
   exposta?: boolean;
 }
 
+/* ============ Monitoramento (Zabbix) ============ */
+
+/** As 6 severidades do Zabbix, da menor para a maior. */
+export type Severidade = 'nao-classificada' | 'informacao' | 'atencao' | 'media' | 'alta' | 'desastre';
+
+/** As linhas do zabbix_agent2.conf que importam no laboratório. */
+export interface ConfAgente {
+  /** Quem pode consultar o agente (checagens passivas). */
+  server: string;
+  /** Para onde o agente manda os dados ativos. */
+  serverActive: string;
+  hostname: string;
+}
+
+export interface AgenteZabbix {
+  versao: string;
+  /** O que está gravado no arquivo. */
+  arquivo: ConfAgente;
+  /** O que o serviço leu quando iniciou (o arquivo só vale depois de reiniciar). */
+  emUso: ConfAgente;
+  /** Relógio do Zabbix (segundos) quando o serviço subiu e parou pela última vez: alimenta o log. */
+  inicio?: number;
+  parada?: number;
+}
+
+export interface HostZabbix {
+  id: string;
+  nome: string;
+  /** Equipamento do desenho. Sem ele, é host de outro cliente (valores fixos). */
+  disp?: string;
+  grupo: string;
+  templates: string[];
+  interface: { tipo: 'agent' | 'snmp'; ip: string; porta: number };
+  /** Nome do proxy que coleta (sem: o próprio server coleta). */
+  proxy?: string;
+  ativo: boolean;
+}
+
+export interface AtualizacaoProblema {
+  hora: number;
+  usuario: string;
+  texto: string;
+  ack?: boolean;
+  fechou?: boolean;
+}
+
+export interface ProblemaZabbix {
+  id: number;
+  host: string;
+  trigger: string;
+  severidade: Severidade;
+  /** Segundos desde 00:00 do dia (o relógio do Zabbix). */
+  inicio: number;
+  fim?: number;
+  /** Fechado à mão, sem a causa ter sumido. */
+  fechadoAMao?: boolean;
+  ack: boolean;
+  atualizacoes: AtualizacaoProblema[];
+}
+
+export interface Zabbix {
+  /** Endereço do frontend. */
+  url: string;
+  versao: string;
+  proxies: { nome: string; disp: string }[];
+  grupos: string[];
+  hosts: HostZabbix[];
+  problemas: ProblemaZabbix[];
+  /** Relógio em segundos desde 00:00 (anda um pouco a cada ação). */
+  agora: number;
+  proximoId: number;
+  /** Estado de cada trigger ("host|trigger" → em PROBLEM), para abrir e fechar problemas. */
+  gatilhos?: Record<string, boolean>;
+}
+
 export interface Dispositivo {
   id: string;
   tipo: TipoEquipamento;
@@ -224,6 +299,12 @@ export interface Dispositivo {
   autenticador?: { conta: string; segredo: number }[];
   /** Hosts SSH em que já confiou (known_hosts do PC). */
   hostsConhecidos?: string[];
+  /** Servidor Zabbix (com o frontend web). */
+  zabbix?: Zabbix;
+  /** Zabbix Agent 2 instalado. */
+  agente?: AgenteZabbix;
+  /** Zabbix proxy: nome dele no Zabbix. */
+  proxyZabbix?: string;
 }
 
 export interface Cabo {
@@ -295,7 +376,9 @@ export type Tela =
   | 'traseira'
   | 'celular'
   | 'vpc'
-  | 'vm';
+  | 'vm'
+  | 'agente'
+  | 'monitor';
 
 export interface Contexto {
   rede: Rede;

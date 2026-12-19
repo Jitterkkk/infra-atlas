@@ -7,9 +7,10 @@ import { roteadorDoZero } from './labs/roteador-do-zero';
 import { roteadorWifi } from './labs/roteador-wifi';
 import { servidorNaNuvem } from './labs/servidor-na-nuvem';
 import { sistemaParou } from './labs/sistema-parou';
+import { zabbixAlertas } from './labs/zabbix-alertas';
 import type { Laboratorio } from './tipos';
 
-export const LABORATORIOS: Laboratorio[] = [pcNaRede, impressoraDeRede, roteadorWifi, roteadorAjustes, roteadorDoZero, pastaCompartilhada, sistemaParou, servidorNaNuvem].sort((a, b) => a.ordem - b.ordem);
+export const LABORATORIOS: Laboratorio[] = [pcNaRede, impressoraDeRede, roteadorWifi, roteadorAjustes, roteadorDoZero, pastaCompartilhada, sistemaParou, servidorNaNuvem, zabbixAlertas].sort((a, b) => a.ordem - b.ordem);
 
 export const laboratorio = (id: string) => LABORATORIOS.find((l) => l.id === id);
 
@@ -19,6 +20,7 @@ export const TRILHAS: { id: Laboratorio['trilha']; titulo: string; resumo: strin
   { id: 'roteadores', titulo: 'Roteadores', resumo: 'Do roteador Wi-Fi com painel no navegador até o MikroTik pelo terminal.' },
   { id: 'servidores', titulo: 'Servidores', resumo: 'Pasta compartilhada com permissões e servidor fora do ar.' },
   { id: 'nuvem', titulo: 'Nuvem', resumo: 'Console com MFA, VM, grupo de segurança e SSH por chave.' },
+  { id: 'monitoramento', titulo: 'Monitoramento', resumo: 'Zabbix de verdade: problemas, proxy, agente e cadastro de host.' },
 ];
 
 export const NIVEL_LAB: Record<Laboratorio['nivel'], string> = { basico: 'Básico', intermediario: 'Intermediário', avancado: 'Avançado' };

@@ -7,7 +7,7 @@ nivel: intermediario
 resumo: Cadastrar um servidor (com agente) ou um equipamento de rede (via SNMP) no Zabbix, no grupo e proxy do cliente certos.
 sinonimos: [cadastrar host, monitorar servidor, monitorar switch, instalar zabbix agent, novo host]
 tags: [zabbix, configuracao]
-relacionados: [zabbix, zabbix-proxy, snmp, zabbix-itens-e-triggers, firewall]
+relacionados: [zabbix, zabbix-proxy, snmp, zabbix-itens-e-triggers, firewall, servicos-do-sistema]
 ---
 
 ## Quando usar
@@ -91,7 +91,30 @@ snmpget -v2c -c <COMMUNITY> <ip-do-equipamento> 1.3.6.1.2.1.1.5.0
 
 ## Se der errado
 
-- **ZBX vermelho**: proxy não alcança a 10050 (firewall), `Server=` sem o IP do proxy, ou IP errado na interface.
+- **ZBX vermelho**: clique no ícone e leia a mensagem. Ela diz qual das três é:
+
+| Mensagem no ZBX vermelho | Quer dizer | Onde mexer |
+| --- | --- | --- |
+| `cannot connect to [[ip]:10050]: [111] Connection refused` | O host está na rede, mas ninguém atende na 10050 | Serviço do agente parado: `Start-Service "Zabbix Agent 2"` |
+| `cannot connect to [[ip]:10050]: [4] Interrupted system call` (timeout) | Nada respondeu: host desligado, IP errado ou [[firewall]] | IP da interface, firewall do Windows, cabo |
+| `Received empty response from Zabbix Agent at [ip]. Assuming that agent dropped connection because of access permissions.` | O agente atendeu e recusou quem perguntou | `Server=` do agente sem o IP do proxy; corrija e **reinicie o serviço** |
+
+Para confirmar do proxy, antes de mexer no servidor:
+
+```bash
+zabbix_get -s 192.168.1.10 -k agent.ping
+# 1                                      → agente respondeu
+# ... [111] Connection refused           → serviço parado
+# Check access restrictions in Zabbix agent configuration → Server= sem o IP do proxy
+```
+
+No servidor, o log do agente mostra a recusa com o IP de quem tentou:
+
+```powershell
+Get-Content "C:\Program Files\Zabbix Agent 2\zabbix_agent2.log" -Tail 5
+# failed to accept an incoming connection: connection from "192.168.1.5" rejected, allowed hosts: "127.0.0.1"
+```
+
 - **SNMP vermelho**: community/usuário errado, versão errada, ou ACL do equipamento sem o IP do proxy.
 - **Itens ativos sem dados**: `Hostname=` diferente do nome do host, ou o agente não alcança o proxy na 10051.
 - **Template não traz interfaces**: modelo de equipamento sem suporte naquele template; tente o genérico.

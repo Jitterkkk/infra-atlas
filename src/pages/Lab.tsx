@@ -17,6 +17,7 @@ import { PainelImpressora, TelaPortas, TelaProvedor, TelaWinbox } from '../compo
 import { TelaCelular, TelaNavegador, type Memoria } from '../components/lab/Navegador';
 import { PainelDvr, PainelOnu, TelaTraseira } from '../components/lab/RoteadorWeb';
 import { DiagramaVpc, TelaVm } from '../components/lab/ConsoleNuvem';
+import { TelaAgente, TelaMonitor } from '../components/lab/ZabbixWeb';
 import { NaoEncontrado } from './NaoEncontrado';
 
 interface EstadoTerminal {
@@ -44,6 +45,8 @@ const ROTULO_TELA: Record<Tela, string> = {
   celular: 'Celular',
   vpc: 'Rede da nuvem (VPC)',
   vm: 'Máquina virtual',
+  agente: 'Agente Zabbix',
+  monitor: 'Servidor Zabbix',
 };
 
 const SISTEMA: Record<Dispositivo['sistema'], string> = {
@@ -58,7 +61,8 @@ const SISTEMA: Record<Dispositivo['sistema'], string> = {
   nenhum: '',
 };
 
-const sistemaDe = (d: Dispositivo) => (d.vm ? `${IMAGENS[d.vm.imagem].nome} · VM na nuvem` : SISTEMA[d.sistema]);
+const sistemaDe = (d: Dispositivo) =>
+  d.vm ? `${IMAGENS[d.vm.imagem].nome} · VM na nuvem` : d.proxyZabbix ? 'Debian 12 · Zabbix proxy 7.0' : d.zabbix ? `Zabbix server ${d.zabbix.versao} · na nuvem` : SISTEMA[d.sistema];
 
 function rotuloTela(t: Tela, d: Dispositivo) {
   if (t === 'terminal') return d.sistema === 'routeros' ? 'Terminal' : 'PowerShell';
@@ -180,6 +184,7 @@ function Bancada({ lab, recomecar }: { lab: Laboratorio; recomecar: () => void }
           historico={termo.historico}
           prompt={promptDe(rede, d, termo.contexto)}
           estilo={estiloTerminal(d, termo.contexto)}
+          intro={d.proxyZabbix ? `Console do ${d.nome} (Debian 12, Zabbix proxy). Digite ajuda para ver os comandos.` : undefined}
           sugestao={sugestao}
           onEnviar={(l) => enviar(d.id, l)}
         />
@@ -241,6 +246,12 @@ function Bancada({ lab, recomecar }: { lab: Laboratorio; recomecar: () => void }
       break;
     case 'vm':
       corpo = d.vm ? <TelaVm key={d.id} rede={rede} d={d} /> : null;
+      break;
+    case 'agente':
+      corpo = d.agente ? <TelaAgente key={d.id} {...props} /> : null;
+      break;
+    case 'monitor':
+      corpo = d.zabbix ? <TelaMonitor key={d.id} rede={rede} d={d} /> : null;
       break;
   }
 

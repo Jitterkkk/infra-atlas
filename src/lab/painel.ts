@@ -264,6 +264,7 @@ export type Pagina =
   | { tipo: 'site'; host: string; ip: string }
   | { tipo: 'nuvem'; disp: string }
   | { tipo: 'web-vm'; disp: string }
+  | { tipo: 'zabbix'; disp: string }
   | { tipo: 'erro'; codigo: CodigoErro; host: string };
 
 /** "http://192.168.0.1:8080/x" → host, porta e o texto da barra de endereço. */
@@ -364,6 +365,9 @@ export function navegar(r0: Rede, origem: string, texto: string): Resultado & { 
     // o console do provedor de nuvem é um site como outro qualquer
     const conta = r.dispositivos.find((x) => x.nuvem?.console === host);
     if (conta && aberta) return fim({ tipo: 'nuvem', disp: conta.id }, endereco.startsWith('https://') ? endereco : `https://${endereco}`, anim);
+    // o frontend do Zabbix da empresa de suporte também
+    const zbx = r.dispositivos.find((x) => x.zabbix?.url === host);
+    if (zbx && aberta) return fim({ tipo: 'zabbix', disp: zbx.id }, endereco.startsWith('https://') ? endereco : `https://${endereco}`, anim);
     return fim(aberta ? { tipo: 'site', host, ip } : { tipo: 'erro', codigo: 'ERR_CONNECTION_REFUSED', host }, endereco, anim);
   }
   const pagina = aberta ? paginaDe(alvo) : null;

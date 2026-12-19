@@ -14,6 +14,7 @@ export function narrar(r: Rede, eventos: EventoLab[]): string | null {
     const d = r.dispositivos.find((x) => x.id === id);
     return d ? (d.roteador?.identidade ?? d.nome) : (id ?? '');
   };
+  const hostZbx = (id?: string) => r.dispositivos.find((d) => d.zabbix)?.zabbix?.hosts.find((h) => h.id === id)?.nome ?? id ?? '';
   for (const e of [...eventos].reverse()) {
     switch (e.tipo) {
       case 'dhcp':
@@ -78,6 +79,7 @@ export function narrar(r: Rede, eventos: EventoLab[]): string | null {
             impressora: 'é a página da impressora',
             nuvem: 'é o console do provedor de nuvem, um site como outro qualquer',
             'web-vm': 'o pedido entrou pelo IP público, passou pelo grupo de segurança e o nginx da VM respondeu',
+            zabbix: 'é o frontend do Zabbix da empresa de suporte, lá na nuvem',
           };
           return `${nome(e.disp)} abriu ${e.alvo}: ${o[e.texto ?? ''] ?? 'a página veio da internet'}.`;
         }
@@ -123,6 +125,31 @@ export function narrar(r: Rede, eventos: EventoLab[]): string | null {
         return e.alvo === 'nginx' ? 'nginx instalado: o servidor web já subiu e escuta na porta 80, dentro da VM.' : 'Lista de pacotes atualizada.';
       case 'authlog':
         return e.ok ? 'No log, só o seu acesso: os robôs nem chegam na VM.' : 'O log mostra robôs tentando entrar: é o preço de deixar o SSH aberto para o mundo.';
+      case 'zabbix-login':
+        return e.ok ? 'Login no Zabbix feito.' : 'O Zabbix recusou o login: confira o usuário.';
+      case 'zabbix-ack':
+        return e.ok ? `Problema de ${hostZbx(e.alvo)} reconhecido: o time vê que você está cuidando dele.` : `Mensagem registrada no problema de ${hostZbx(e.alvo)}.`;
+      case 'zabbix-fechar':
+        return e.ok ? 'Problema fechado.' : 'Problema fechado à mão, mas a causa continua: o Zabbix só avisa de novo quando o host voltar e cair outra vez.';
+      case 'zabbix-ok':
+        return `O Zabbix confirmou: "${e.texto}" em ${hostZbx(e.alvo)} está resolvido.`;
+      case 'zabbix-problema':
+        return `Problema novo no Zabbix: ${hostZbx(e.alvo)}, "${e.texto}".`;
+      case 'zabbix-host':
+        return e.texto === 'removido' ? 'Host apagado do Zabbix.' : `Host ${hostZbx(e.alvo)} ${e.texto === 'criado' ? 'cadastrado: o proxy já começou a perguntar por ele' : 'atualizado'}.`;
+      case 'zabbix_get':
+        if (e.ok) return `O agente de ${e.alvo} respondeu ao proxy.`;
+        return (
+          {
+            recusado: `Connection refused: ${e.alvo} está na rede, mas ninguém atende na porta 10050 (o serviço do agente não está rodando).`,
+            acesso: `O agente de ${e.alvo} atendeu e fechou a conexão: o IP do proxy não está no Server= dele.`,
+            timeout: `Sem resposta de ${e.alvo} na porta 10050: equipamento fora, firewall ou IP errado.`,
+          } as Record<string, string>
+        )[e.texto ?? ''] ?? 'O agente não respondeu.';
+      case 'agente-conf':
+        return 'zabbix_agent2.conf salvo. O agente só vai ler quando o serviço reiniciar.';
+      case 'stop-service':
+        return `Serviço ${e.alvo} parado.`;
       case 'encaminhamento':
         return e.ok ? `Redirecionamento criado: quem chegar de fora na porta ${e.alvo?.split('>')[0]} vai para ${e.alvo?.split('>')[1]}.` : 'Redirecionamento removido.';
     }

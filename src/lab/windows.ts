@@ -6,6 +6,7 @@ import { finalizar, grupoAD, mapear, desmapear, relogar, renovar, MENSAGEM_ACESS
 import { ehIP, mascaraDe } from './ip';
 import { animacaoDe, clonar, disp, donoDoIP, rastrear, resolver, semDominio, temLink, testarPorta, type RespostaDns } from './rede';
 import type { Dispositivo, EtapaAnimacao, EventoLab, LinhaSaida, NivelNtfs, NivelPermissao, Pasta, Rede, Resultado } from './tipos';
+import { CAMINHO_CONF, logAgente, pararAgente, recarregarAgente, SERVICO_AGENTE, textoConf } from './zabbix';
 
 /* ============ Utilidades ============ */
 
@@ -380,8 +381,47 @@ function startService(r0: Rede, d0: Dispositivo, t: string[], reiniciar: boolean
       [{ tipo: 'start-service', disp: d.id, ok: false, alvo: s.nome }],
     );
   }
+  const estava = s.rodando;
   s.rodando = true;
+  // o agente do Zabbix só lê o zabbix_agent2.conf quando o serviço sobe
+  if (s.nome === SERVICO_AGENTE) recarregarAgente(d, r, estava);
   return finalizar(r, [L(`✓ ${s.exibicao} em execução.`, 'ok')], [{ tipo: 'start-service', disp: d.id, ok: true, alvo: s.nome }]);
+}
+
+function stopService(r0: Rede, d0: Dispositivo, t: string[]): Resultado {
+  const nome = parametro(t, 'Name') ?? posicionais(t)[0];
+  const r = clonar(r0);
+  const d = disp(r, d0.id);
+  const s = nome && d.servidor!.servicos.find((x) => x.nome.toLowerCase() === nome.toLowerCase());
+  if (!s) return finalizar(r, [L(`Stop-Service : Não é possível localizar um serviço com o nome de serviço '${nome ?? ''}'.`, 'erro')]);
+  if (s.rodando && s.nome === SERVICO_AGENTE) pararAgente(d, r);
+  s.rodando = false;
+  return finalizar(r, [L(`${s.exibicao} parado.`, 'aviso')], [{ tipo: 'stop-service', disp: d.id, ok: true, alvo: s.nome }]);
+}
+
+/** Os botões Iniciar/Parar/Reiniciar do painel do servidor (o mesmo que os comandos). */
+export function acaoServico(r: Rede, dispId: string, nome: string, acao: 'iniciar' | 'parar' | 'reiniciar'): Resultado {
+  const d = disp(r, dispId);
+  if (acao === 'parar') return stopService(r, d, ['Stop-Service', nome]);
+  return startService(r, d, [acao === 'reiniciar' ? 'Restart-Service' : 'Start-Service', nome], acao === 'reiniciar');
+}
+
+/** Get-Content: só os arquivos do agente do Zabbix existem neste laboratório. */
+function getContent(r: Rede, d: Dispositivo, t: string[]): Resultado {
+  const caminho = (parametro(t, 'Path') ?? posicionais(t)[0] ?? '').replace(/\//g, '\\');
+  const cauda = Number(parametro(t, 'Tail', 'Last')) || 0;
+  if (!caminho) return finalizar(r, [L('Get-Content : Não é possível associar o argumento ao parâmetro \'Path\' porque ele é nulo.', 'erro')]);
+  const nome = caminho.toLowerCase().split('\\').pop() ?? '';
+  if (d.agente && nome === 'zabbix_agent2.conf') return finalizar(r, textoConf(d.agente).map((x) => L(x, x.startsWith('#') || !x ? undefined : 'ok')), [{ tipo: 'ler-conf', disp: d.id }]);
+  if (d.agente && nome === 'zabbix_agent2.log') {
+    const linhas = logAgente(r, d);
+    return finalizar(
+      r,
+      (cauda ? linhas.slice(-cauda) : linhas).map((x) => L(x, /rejected|fail/.test(x) ? 'erro' : /stopped/.test(x) ? 'aviso' : undefined)),
+      [{ tipo: 'ler-log-agente', disp: d.id }],
+    );
+  }
+  return finalizar(r, [L(`Get-Content : Não é possível localizar o caminho '${caminho}' porque ele não existe.`, 'erro'), ...(d.agente ? [L(`Os arquivos do agente ficam em "${CAMINHO_CONF.replace(/\\[^\\]+$/, '')}".`, 'dica')] : [])]);
 }
 
 function getWinEvent(r: Rede, d: Dispositivo, linha: string): Resultado {
@@ -634,7 +674,8 @@ const AJUDA_PC = [
 ];
 
 const AJUDA_SERVIDOR = [
-  'Get-Service [nome] / Start-Service / Restart-Service',
+  'Get-Service [nome] / Start-Service / Restart-Service / Stop-Service',
+  'Get-Content <arquivo> [-Tail 10]     lê um arquivo de texto (configuração, log)',
   'Get-WinEvent -LogName System -MaxEvents 10',
   'Get-Volume                            espaço nos discos',
   'Get-ChildItem <pasta>                 lista arquivos (dir e ls também)',
@@ -728,6 +769,17 @@ export function executarWindows(r: Rede, id: string, linha: string): Resultado {
         return ev(startService(r, d, t, false));
       case 'restart-service':
         return ev(startService(r, d, t, true));
+      case 'stop-service':
+      case 'spsv':
+        return ev(stopService(r, d, t));
+      case 'get-content':
+      case 'gc':
+      case 'cat':
+      case 'type':
+        return ev(getContent(r, d, t));
+      case 'notepad':
+      case 'notepad.exe':
+        return finalizar(r, [L('(No laboratório o Bloco de Notas abre na aba "Agente Zabbix" deste servidor.)', 'dica')]);
       case 'get-winevent':
       case 'get-eventlog':
         return ev(getWinEvent(r, d, linha));

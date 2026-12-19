@@ -6,6 +6,7 @@ import { executarSsh, iniciarSsh, promptSsh } from './nuvem';
 import { recalcular } from './rede';
 import { executarRouterOS, promptRouterOS } from './routeros';
 import { executarWindows, promptWindows } from './windows';
+import { atualizarZabbix, executarProxy, promptProxy } from './zabbix';
 import type { Dispositivo, EventoLab, Laboratorio, Rede, Resultado, Tela } from './tipos';
 
 export interface EstadoLab {
@@ -20,6 +21,7 @@ export interface EstadoLab {
 export function iniciarLab(lab: Laboratorio): EstadoLab {
   const rede = lab.rede();
   recalcular(rede);
+  atualizarZabbix(rede, false);
   return { rede, eventos: [], inicio: 0, atual: 0 };
 }
 
@@ -44,11 +46,12 @@ export function aplicar(lab: Laboratorio, estado: EstadoLab, res: Resultado): { 
   return { estado: { rede: res.rede, eventos, inicio, atual }, concluidas };
 }
 
-export const temTerminal = (d: Dispositivo) => d.sistema === 'windows' || d.sistema === 'windows-server' || d.sistema === 'routeros';
+export const temTerminal = (d: Dispositivo) => d.sistema === 'windows' || d.sistema === 'windows-server' || d.sistema === 'routeros' || (d.sistema === 'linux' && !d.vm);
 
 /** Roda uma linha no terminal do equipamento (Windows ou RouterOS). No Windows, o `ssh` entra na VM Linux da nuvem. */
 export function rodarComando(rede: Rede, d: Dispositivo, linha: string, contexto: string[] = []): Resultado & { contexto: string[] } {
   if (d.sistema === 'routeros') return executarRouterOS(rede, d.id, linha, contexto);
+  if (d.sistema === 'linux' && !d.vm) return executarProxy(rede, d.id, linha);
   if (contexto[0]?.startsWith('ssh')) return executarSsh(rede, d.id, linha, contexto);
   if (/^ssh(\s|$)/i.test(linha.trim())) return iniciarSsh(rede, d.id, linha);
   return { ...executarWindows(rede, d.id, linha), contexto };
@@ -57,12 +60,14 @@ export function rodarComando(rede: Rede, d: Dispositivo, linha: string, contexto
 /** O que aparece antes do cursor: PowerShell, RouterOS ou o shell da VM (no SSH). */
 export function promptDe(rede: Rede, d: Dispositivo, contexto: string[]): string {
   if (d.sistema === 'routeros') return promptRouterOS(d, contexto);
+  if (d.sistema === 'linux' && !d.vm) return promptProxy(d);
   if (contexto[0]?.startsWith('ssh')) return promptSsh(rede, contexto);
   return promptWindows(d);
 }
 
 export function estiloTerminal(d: Dispositivo, contexto: string[]): 'windows' | 'routeros' | 'linux' {
   if (d.sistema === 'routeros') return 'routeros';
+  if (d.sistema === 'linux') return 'linux';
   return contexto[0]?.startsWith('ssh') ? 'linux' : 'windows';
 }
 

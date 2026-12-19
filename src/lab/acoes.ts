@@ -17,10 +17,13 @@ import {
   type ErroAcesso,
 } from './rede';
 import type { ConfigIP, EtapaAnimacao, EventoLab, LinhaSaida, NivelNtfs, NivelPermissao, Rede, Resultado } from './tipos';
+import { atualizarZabbix } from './zabbix';
 
 export function finalizar(r: Rede, saida: LinhaSaida[] = [], eventos: EventoLab[] = [], animacao: EtapaAnimacao[] = []): Resultado {
   const rec = recalcular(r);
-  return { rede: r, saida, eventos: [...eventos, ...rec.eventos], animacao: [...animacao, ...rec.animacao] };
+  // o Zabbix confere os hosts depois de qualquer mudança (cabo, serviço, configuração)
+  const zb = atualizarZabbix(r);
+  return { rede: r, saida, eventos: [...eventos, ...rec.eventos, ...zb], animacao: [...animacao, ...rec.animacao] };
 }
 
 export function alternarCabo(r0: Rede, caboId: string): Resultado {

@@ -4,6 +4,7 @@ import { conectarWifi, esquecerWifi, ipWan, navegar, roteadorDoWifi, type Codigo
 import { redeWifi, temLink } from '../../lab/rede';
 import type { Dispositivo, Rede, Resultado } from '../../lab/tipos';
 import { ConsoleNuvem, PaginaNginx } from './ConsoleNuvem';
+import { ZabbixWeb } from './ZabbixWeb';
 import { PainelRoteador } from './RoteadorWeb';
 import type { PropsTela } from './TelasWindows';
 
@@ -190,6 +191,7 @@ function tituloDa(rede: Rede, p: Pagina | null, endereco: string): string {
   if (p.tipo === 'site') return p.host;
   if (p.tipo === 'nuvem') return 'Console · Atlas Cloud';
   if (p.tipo === 'web-vm') return 'Welcome to nginx!';
+  if (p.tipo === 'zabbix') return 'Zabbix';
   return endereco;
 }
 
@@ -224,6 +226,21 @@ function ConteudoPagina({ rede, origem, pagina, agir, logados, setLogado }: Prop
           rede={rede}
           nuvemId={pagina.disp}
           origem={origem}
+          agir={agir}
+          sessao={sessao}
+          setSessao={(u) => {
+            if (sessao) setLogado(`${pagina.disp}|${sessao}`, false);
+            if (u) setLogado(`${pagina.disp}|${u}`, true);
+          }}
+        />
+      );
+    }
+    case 'zabbix': {
+      const sessao = logados.find((x) => x.startsWith(`${pagina.disp}|`))?.split('|')[1] ?? null;
+      return (
+        <ZabbixWeb
+          rede={rede}
+          zbxId={pagina.disp}
           agir={agir}
           sessao={sessao}
           setSessao={(u) => {

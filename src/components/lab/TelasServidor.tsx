@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { compartilhar, definirNtfs, grupoAD } from '../../lab/acoes';
 import { controladorDeDominio, identidadesDoAD, niveisPara, semDominio } from '../../lab/rede';
 import type { NivelNtfs, NivelPermissao, Pasta } from '../../lab/tipos';
+import { acaoServico } from '../../lab/windows';
 import type { PropsTela } from './TelasWindows';
 
 const NIVEIS_SHARE: NivelPermissao[] = ['Leitura', 'Alteração', 'Controle total'];
@@ -386,7 +387,7 @@ export function TelaUsuarios({ rede, d, agir }: PropsTela) {
 
 /* ============ Painel do servidor: discos e serviços ============ */
 
-export function PainelServidor({ d }: PropsTela) {
+export function PainelServidor({ rede, d, agir }: PropsTela) {
   const s = d.servidor!;
   return (
     <div className="win-janela">
@@ -422,6 +423,15 @@ export function PainelServidor({ d }: PropsTela) {
                   <span className={`lab-bolinha ${x.rodando ? 'ok' : 'erro'}`} />
                   <span>{x.exibicao}</span>
                   <small>{x.rodando ? 'Em execução' : 'Parado'}</small>
+                  {x.rodando ? (
+                    <button type="button" className="lab-servico-botao" onClick={() => agir(acaoServico(rede, d.id, x.nome, 'reiniciar'))} aria-label={`Reiniciar ${x.exibicao}`}>
+                      Reiniciar
+                    </button>
+                  ) : (
+                    <button type="button" className="lab-servico-botao" onClick={() => agir(acaoServico(rede, d.id, x.nome, 'iniciar'))} aria-label={`Iniciar ${x.exibicao}`}>
+                      Iniciar
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
