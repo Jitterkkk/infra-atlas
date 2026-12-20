@@ -6,7 +6,7 @@ nivel: 2
 ordem: 3
 categoria: diagnostico
 resumo: O chamado mais comum do suporte. Testar na ordem certa, de baixo para cima, e saber o que cada resultado descarta.
-relacionados: [diagnostico-sem-internet, modelo-osi, gateway, dns, dhcp, traceroute, onu-fibra-optica]
+relacionados: [diagnostico-sem-internet, modelo-osi, gateway, dns, dhcp, traceroute, onu-fibra-optica, switch]
 ---
 
 ```questao
@@ -128,4 +128,16 @@ pares:
   - [POWER apagado, ONU sem energia]
 explicacao: 'O LOS (*Loss of Signal*) só acende quando falta luz. O PON fica fixo quando a ONU está registrada na central (OLT) e pisca enquanto tenta. Com PON fixo e LOS apagado, a fibra está boa e o problema é PPPoE, cabo da WAN ou configuração. Ver [[onu-fibra-optica]].'
 revisar: [onu-fibra-optica]
+```
+
+```questao
+tipo: escolha
+pergunta: 'De manhã a rede inteira parou: ninguém imprime, o sistema não abre e nem o ping no gateway responde. No rack, todos os LEDs do switch piscam juntos, rápido e sem parar. A recepcionista conta que ontem "arrumou um cabo solto". Qual a causa mais provável?'
+certa: Um loop no switch, com tempestade de broadcast
+erradas:
+  - O DHCP do roteador acabou os endereços
+  - A internet caiu no provedor
+  - Um vírus está mandando tráfego de um dos PCs
+explicacao: 'Tudo parou ao mesmo tempo, inclusive o que nem passa pela internet (impressora, ping no gateway), e os LEDs piscam em sincronia: é **loop**. O cabo "arrumado" provavelmente ficou com as duas pontas no mesmo switch (ou ligando dois switches por um segundo caminho). Switch comum não tem STP para bloquear. Tire uma das pontas e a rede volta na hora. Ver [[switch]] e [[rack-e-cabeamento]].'
+revisar: [switch, rack-e-cabeamento]
 ```

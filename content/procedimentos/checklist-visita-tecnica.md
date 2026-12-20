@@ -76,12 +76,15 @@ Olhe também a lista de redirecionamentos de porta no modem.
 - **Switch**: modelo, estado, se é gerenciável, quantas portas estão em uso (conte as luzes de link).
 - **Pontos ativos de fato**: isso dimensiona o patch panel e o switch.
 - **Identificação**: os cabos têm etiqueta? Fotografe o armário de frente e por dentro ([[rack-e-cabeamento]]).
+- **Inventário pela rede**: com o notebook ligado no switch, varra a faixa com um scanner (Advanced IP Scanner, Angry IP Scanner ou `nmap -sn 192.168.1.0/24`). Anote IP, nome, [[endereco-mac]] e portas abertas de cada um: 9100 é impressora, 3389 e 445 é Windows ([[tcp-udp-portas]]).
+- **LEDs do switch**: todos piscando juntos, rápido e sem parar, com pouca gente usando é **loop** (tempestade de broadcast). Procure um cabo com as duas pontas no mesmo switch ou dois cabos entre os mesmos dois switches ([[switch]]).
 
 ### 6. Local do rack e energia
 
 - Onde o rack ficaria: com tranca, ventilação e temperatura razoável, de preferência onde o cabeamento já chega (evita refazer cabos).
 - **Tomada em circuito dedicado e com aterramento**. Peça para um eletricista confirmar; não teste no improviso.
 - Nobreak atual: modelo, potência em VA e W, idade da bateria ([[nobreak]]).
+- **O que está ligado no nobreak**: siga cada cabo de força. Switch, roteador, ONU/modem e servidor têm que estar nele (senão a internet cai na primeira piscada de luz), e a **impressora laser não** (o pico ao aquecer desarma o nobreak). Leia a carga no visor e, com o cliente avisado, teste desligando o disjuntor.
 
 ### 7. Internet
 
@@ -104,7 +107,9 @@ netsh wlan show interfaces     # repita em cada sala: sinal, canal e velocidade
 - [ ] Onde está o e-mail hoje (MX)
 - [ ] Acesso remoto em uso e portas abertas para a internet
 - [ ] Estado dos discos e do RAID, e teste do HD de backup
-- [ ] Estado do switch e número de pontos ativos
+- [ ] Estado do switch e número de pontos ativos (e nenhum loop)
+- [ ] Varredura da rede: IP, nome, MAC e portas de cada equipamento
+- [ ] Switch, roteador, ONU e servidor no nobreak; impressora laser fora; teste de queda feito
 - [ ] Local do rack: tranca, ventilação, circuito dedicado e aterramento
 - [ ] Viabilidade de segundo link por outra operadora e outra rota
 - [ ] Mapa de sinal Wi-Fi, inclusive do lado de fora

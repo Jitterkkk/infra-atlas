@@ -22,8 +22,39 @@ export function narrar(r: Rede, eventos: EventoLab[]): string | null {
         if (e.ok) return `${nome(e.disp)} pediu um IP ao DHCP (Discover, Offer, Request, Ack) e recebeu ${e.alvo}.`;
         if (e.alvo?.startsWith('169.254.')) return `${nome(e.disp)} pediu IP e ninguém respondeu: ficou com ${e.alvo} (APIPA), que não sai da própria placa.`;
         return `${nome(e.disp)} ficou sem IP.`;
-      case 'cabo':
+      case 'cabo': {
+        const c = r.cabos.find((x) => x.id === e.alvo);
+        if (c && c.a === c.b)
+          return e.ok
+            ? `Cabo com as duas pontas no ${nome(c.a)}: fechou um loop. O broadcast fica dando voltas e a rede inteira trava.`
+            : `Loop desfeito: os LEDs do ${nome(c.a)} voltaram a piscar cada um no seu ritmo, e o tráfego voltou a passar.`;
         return e.ok ? 'Cabo ligado: a placa de rede acendeu o link.' : 'Cabo desligado: sem link, a placa não fala com ninguém.';
+      }
+      case 'rack-ver': {
+        const PECAS: Record<string, [string, string]> = {
+          switch: [
+            'Switch de 16 portas, não gerenciável (sem STP). LEDs piscando normalmente, cada porta no seu ritmo.',
+            'Switch: todos os LEDs piscando juntos, rápido e sem parar, mesmo com pouca gente usando a rede. Isso é tempestade de broadcast: procure um loop.',
+          ],
+          patch: ['Patch panel: cada tomada da clínica chega numa porta daqui. Sem etiqueta em nenhuma.', 'Patch panel: cada tomada da clínica chega numa porta daqui. Sem etiqueta em nenhuma.'],
+          bandeja: ['Bandeja: roteador e ONU do provedor. Repare em que tomada eles estão ligados.', 'Bandeja: roteador e ONU do provedor. Repare em que tomada eles estão ligados.'],
+          servidor: ['Servidor da clínica (sistema e arquivos), ligado no nobreak.', 'Servidor da clínica (sistema e arquivos), ligado no nobreak.'],
+          nobreak: ['Nobreak: o visor mostra a carga agora. A impressora laser faz o pico subir quando imprime.', 'Nobreak: o visor mostra a carga agora. A impressora laser faz o pico subir quando imprime.'],
+        };
+        const par = PECAS[e.texto ?? ''];
+        return par ? par[e.ok ? 0 : 1] : null;
+      }
+      case 'scanner':
+        if (e.texto === 'tempestade') return 'Scanner: ninguém respondeu. Com a rede em loop, nem a varredura passa pelo switch.';
+        return e.ok ? `Scanner: ${e.n} equipamento(s) responderam na faixa. Esse é o começo do inventário.` : 'Scanner: ninguém respondeu além deste computador.';
+      case 'tomada': {
+        const onde = e.texto === 'nobreak' ? 'na saída do nobreak' : 'na régua da parede';
+        return e.ok ? `${nome(e.disp)} agora está ${onde}.` : `${nome(e.disp)} agora está ${onde}. Impressora laser no nobreak: quando o fusor esquenta, o pico de corrente estoura a capacidade dele.`;
+      }
+      case 'queda-teste':
+        if (e.alvo === 'sobrecarga') return 'Teste de queda: o nobreak foi para a bateria, entrou em sobrecarga (a impressora laser) e desligou as saídas. Caiu tudo.';
+        if (e.ok) return `Teste de queda: o disjuntor caiu e o nobreak segurou switch, roteador, ONU e servidor. Autonomia estimada: ${e.n} minutos.`;
+        return `Teste de queda: caíram ${e.texto} (ligados na régua da parede). Sem roteador ou ONU, a internet some na hora.`;
       case 'energia':
         return `${nome(e.disp)} ${e.ok ? 'ligou' : 'desligou'}.`;
       case 'tracert':

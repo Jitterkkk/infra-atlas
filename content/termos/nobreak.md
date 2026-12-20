@@ -7,7 +7,7 @@ nivel: basico
 resumo: Equipamento com bateria que mantém servidor e rede ligados nas quedas de energia e avisa o servidor para desligar com segurança antes da bateria acabar.
 sinonimos: [UPS, no-break, bateria, autonomia, senoidal, VA, watts, religamento automático, restore on AC power loss, NUT, PowerChute, queda de luz, falta de energia]
 tags: [energia, infraestrutura-fisica, continuidade]
-relacionados: [backup, rack-e-cabeamento, switch, roteador, zabbix, servidor, idrac-ilo]
+relacionados: [backup, rack-e-cabeamento, switch, roteador, zabbix, servidor, idrac-ilo, checklist-visita-tecnica]
 ---
 
 ## O que é?
@@ -168,6 +168,7 @@ Get-WinEvent -FilterHashtable @{LogName='System'; Id=41,6008} -MaxEvents 10 |
 
 ## Problemas comuns
 
+- **"Falta luz e a internet cai, mesmo com nobreak"**: o servidor e o switch ficam de pé, mas o **roteador** ou a **ONU/modem** estão ligados na régua da parede. Siga cada cabo de força até a tomada: tudo o que a internet precisa vai no nobreak. Ver [[checklist-visita-tecnica]].
 - **Bateria velha**: o nobreak "funciona" até o dia da queda. Troque a cada 2 a 3 anos e faça teste de autonomia em horário combinado.
 - **O servidor não religou, mesmo com a BIOS certa**: a luz voltou **antes** da bateria acabar, então o nobreak nunca cortou a energia e o servidor não "viu" a volta. Configure o software para desligar as saídas do nobreak depois de desligar o servidor.
 - **Desliga na hora em que vai para a bateria**: sobrecarga, ou onda semi-senoidal com fonte de servidor PFC ativa.

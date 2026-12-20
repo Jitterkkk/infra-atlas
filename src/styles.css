@@ -11761,3 +11761,584 @@ button.nv-card:hover {
     transition: none;
   }
 }
+
+/* ============ Visita técnica: loop no desenho ============ */
+.cabo.lab-alca.loop {
+  stroke: #eab308;
+  stroke-width: 3;
+}
+.lab-tempestade {
+  fill: none;
+  stroke: #dc2626;
+  stroke-width: 3;
+  animation: lab-tempestade 0.5s ease-in-out infinite alternate;
+}
+@keyframes lab-tempestade {
+  from {
+    opacity: 0.25;
+    stroke-width: 2;
+  }
+  to {
+    opacity: 0.9;
+    stroke-width: 6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-tempestade {
+    animation: none;
+    opacity: 0.7;
+  }
+}
+
+/* ============ Visita técnica: o rack desenhado ============ */
+.rk {
+  display: grid;
+  grid-template-columns: minmax(0, 470px) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.rk-armario {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 22px;
+  border-radius: 6px;
+  background:
+    radial-gradient(circle, #0b0f16 2px, transparent 2.5px) 6px 6px / 12px 14px repeat-y,
+    radial-gradient(circle, #0b0f16 2px, transparent 2.5px) calc(100% - 6px) 6px / 12px 14px repeat-y,
+    linear-gradient(90deg, #4b5563 0 16px, #111827 16px calc(100% - 16px), #4b5563 calc(100% - 16px));
+  box-shadow: inset 0 0 0 2px #1f2937, 0 6px 18px rgb(0 0 0 / 0.25);
+}
+.rk-u {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 3px;
+  background: #2b313b;
+  color: #e5e7eb;
+  font: 600 11px/1.2 var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.rk-u.sel {
+  outline: 2px solid #60a5fa;
+  outline-offset: 1px;
+}
+.rk-2u {
+  min-height: 80px;
+}
+.rk-marca {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 70px;
+  letter-spacing: 0.04em;
+}
+.rk-marca small {
+  font-weight: 400;
+  color: #9ca3af;
+}
+.rk-patch {
+  flex-wrap: wrap;
+  background: #cbd5e1;
+  color: #1f2937;
+}
+.rk-patch-portas {
+  display: grid;
+  grid-template-columns: repeat(12, var(--pp, 15px));
+  gap: 3px 4px;
+}
+.rk-patch-porta {
+  position: relative;
+  height: 12px;
+  border-radius: 2px;
+  background: #111827;
+}
+.rk-patch-porta .rk-plug {
+  position: absolute;
+  inset: 2px;
+  border-radius: 1px;
+}
+.rk-etiqueta-vazia {
+  margin-left: auto;
+  padding: 2px 6px;
+  border: 1px dashed #64748b;
+  border-radius: 3px;
+  color: #475569;
+  font-weight: 500;
+}
+.rk-organizador {
+  min-height: 18px;
+  background: repeating-linear-gradient(90deg, #0b0f16 0 2px, #1f2937 2px 4px);
+  cursor: default;
+}
+.rk-vazio {
+  min-height: 26px;
+  background: repeating-linear-gradient(0deg, #151b24 0 3px, #1c232e 3px 6px);
+  cursor: default;
+}
+.rk-switch {
+  align-items: stretch;
+  background: #0f172a;
+  cursor: default;
+}
+.rk-switch-marca {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 62px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #e5e7eb;
+  font: 600 11px/1.2 var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.rk-switch-marca span {
+  color: #9ca3af;
+  font-weight: 400;
+}
+.rk-switch-portas {
+  --p: 26px;
+  --g: 4px;
+  --h: 16px;
+  position: relative;
+  display: grid;
+  gap: 3px;
+  cursor: pointer;
+}
+.rk-fileira {
+  display: flex;
+  gap: var(--g);
+}
+.rk-porta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: var(--p);
+}
+.rk-porta small {
+  height: 9px;
+  color: #94a3b8;
+  font: 500 9px/1 var(--mono);
+}
+.rk-led {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #374151;
+}
+.rk-led.ativo {
+  background: #22c55e;
+  animation: rk-pisca 1.3s steps(2, jump-none) infinite;
+}
+.rk-led.tempestade {
+  background: #22c55e;
+  animation: rk-pisca 0.14s steps(2, jump-none) infinite;
+}
+@keyframes rk-pisca {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.15;
+  }
+}
+.rk-rj {
+  position: relative;
+  width: calc(var(--p) - 4px);
+  height: var(--h);
+  border: 1px solid #475569;
+  border-radius: 2px;
+  background: #020617;
+}
+.rk-rj .rk-plug {
+  position: absolute;
+  inset: 2px;
+  border-radius: 2px;
+}
+/* o cabo amarelo das portas 7 e 8: sai de uma e volta na outra do mesmo switch */
+.rk-alca {
+  position: absolute;
+  /* sai da porta 7 (4ª coluna, em cima) e volta na 8 (embaixo) */
+  top: calc(6px + var(--h) / 2);
+  left: calc(3 * (var(--p) + var(--g)) + var(--p) - 4px);
+  width: 24px;
+  height: calc(26px + var(--h));
+  padding: 0;
+  border: 4px solid #eab308;
+  border-left: 0;
+  border-radius: 0 16px 16px 0;
+  background: none;
+  cursor: pointer;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.5));
+}
+.rk-alca:hover,
+.rk-alca:focus-visible {
+  border-color: #facc15;
+  transform: translateX(3px);
+}
+.rk-switch-pwr {
+  align-self: center;
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: #22c55e;
+}
+.rk-switch.tempestade {
+  box-shadow: 0 0 0 2px rgb(220 38 38 / 0.6);
+}
+.rk-bandeja {
+  gap: 14px;
+  background: linear-gradient(180deg, #2b313b 0 80%, #4b5563 80%);
+}
+.rk-caixa {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: #f1f5f9;
+  color: #1f2937;
+  font-weight: 600;
+}
+.rk-caixa i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #cbd5e1;
+}
+.rk-caixa i.on {
+  background: #22c55e;
+}
+.rk-caixa i.laranja {
+  background: #f59e0b;
+}
+.rk-caixa i.vermelho {
+  background: #dc2626;
+}
+.rk-servidor {
+  background: linear-gradient(180deg, #374151, #1f2937);
+}
+.rk-baias {
+  display: flex;
+  gap: 4px;
+}
+.rk-baia {
+  position: relative;
+  width: 44px;
+  height: 52px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(0deg, #111827 0 3px, #1f2937 3px 6px);
+}
+.rk-baia i {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #22c55e;
+}
+.rk-pwr {
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: #374151;
+}
+.rk-pwr.on {
+  background: #3b82f6;
+  box-shadow: 0 0 6px #3b82f6;
+}
+.rk-nobreak {
+  background: #111827;
+}
+.rk-visor {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 170px;
+  margin-left: auto;
+  padding: 6px 8px;
+  border: 2px solid #374151;
+  border-radius: 3px;
+  background: #a7d7c5;
+  color: #0f2a20;
+  font: 600 10.5px/1.2 var(--mono);
+}
+.rk-visor b {
+  display: inline-block;
+  height: 6px;
+  max-width: 60px;
+  margin-left: 6px;
+  background: #0f2a20;
+  vertical-align: middle;
+}
+.rk-alerta {
+  color: #991b1b;
+  animation: rk-pisca 0.8s steps(2, jump-none) infinite;
+}
+.rk-lado {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.rk-detalhe,
+.rk-energia {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.rk-detalhe p,
+.rk-energia p {
+  margin: 6px 0 0;
+}
+.rk-mudo {
+  color: var(--muted);
+  font-size: 0.9em;
+}
+.rk-bom {
+  color: #15803d;
+}
+.rk-ruim {
+  color: #b91c1c;
+}
+:root[data-theme='dark'] .rk-bom {
+  color: #4ade80;
+}
+:root[data-theme='dark'] .rk-ruim {
+  color: #f87171;
+}
+.rk-tomadas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+.rk-tomada {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 80px;
+  padding: 8px;
+  border: 2px dashed var(--border-forte);
+  border-radius: 8px;
+}
+.rk-tomada.nobreak {
+  border-color: #16a34a;
+  border-style: solid;
+}
+.rk-tomada-titulo {
+  color: var(--muted);
+  font-size: 0.82em;
+  font-weight: 600;
+}
+.rk-plugue {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-forte);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: 600 0.85em/1.25 var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.rk-plugue small {
+  color: var(--muted);
+  font-weight: 400;
+}
+.rk-plugue:hover,
+.rk-plugue:focus-visible {
+  border-color: var(--accent);
+}
+.rk-carga {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 10px;
+  font-size: 0.9em;
+}
+.rk-btn {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-contraste);
+  font: 600 0.9em var(--sans);
+  cursor: pointer;
+}
+.rk-resultado {
+  font-size: 0.9em;
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  .rk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rk-armario {
+    padding: 8px 18px;
+    overflow-x: auto;
+  }
+  .rk-u {
+    gap: 8px;
+    padding: 6px 8px;
+  }
+  .rk-marca,
+  .rk-switch-marca {
+    min-width: 0;
+  }
+  .rk-switch-portas {
+    --p: 19px;
+    --g: 2px;
+    --h: 13px;
+  }
+  .rk-patch {
+    --pp: 11px;
+  }
+  .rk-patch-portas {
+    gap: 3px;
+  }
+  .rk-baia {
+    width: 30px;
+  }
+  .rk-visor {
+    min-width: 0;
+  }
+  .rk-tomadas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rk-led.ativo,
+  .rk-led.tempestade,
+  .rk-alerta {
+    animation: none;
+  }
+}
+
+/* ============ Visita técnica: scanner de rede ============ */
+.sc-logo {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #2b7fd8;
+  border-radius: 50%;
+  background: radial-gradient(circle, #2b7fd8 0 2px, transparent 2.5px);
+}
+.sc-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  padding: 10px;
+  border-bottom: 1px solid var(--w-borda);
+}
+.sc-barra label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--w-mudo);
+  font-size: 11.5px;
+}
+.sc-barra input {
+  width: 210px;
+  max-width: 100%;
+  padding: 4px 6px;
+  border: 1px solid #b5b5b5;
+  border-radius: 3px;
+  background: #fafafa;
+  color: var(--w-texto);
+  font: 12.5px var(--mono);
+}
+.sc-varrer {
+  padding: 5px 16px;
+  border: 1px solid #1f6fc5;
+  border-radius: 3px;
+  background: #2b7fd8;
+  color: #fff !important;
+  cursor: pointer;
+}
+.sc-varrer:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.sc-aviso {
+  margin: 0;
+  padding: 10px;
+  color: #8a5300;
+}
+.sc-aviso.neutro {
+  color: var(--w-mudo);
+}
+.sc-progresso {
+  position: relative;
+  margin: 10px;
+  height: 22px;
+  border: 1px solid #b5b5b5;
+  border-radius: 3px;
+  background: #f0f0f0;
+}
+.sc-progresso span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #06b025;
+}
+.sc-progresso small {
+  position: relative;
+  display: block;
+  padding: 3px 8px;
+  font-size: 11.5px;
+}
+.sc-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.sc-tabela th,
+.sc-tabela td {
+  padding: 5px 8px;
+  border-bottom: 1px solid #ececec;
+  text-align: left;
+  white-space: nowrap;
+}
+.sc-tabela th {
+  background: #f7f7f7;
+  color: var(--w-mudo);
+  font-weight: 600;
+}
+.sc-tabela tr.eu td {
+  color: var(--w-mudo);
+}
+.sc-mono {
+  font-family: var(--mono);
+}
+.sc-vivo {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #16a34a;
+}
+.sc-rodape {
+  margin: 0;
+  padding: 8px 10px;
+  color: var(--w-mudo);
+  font-size: 11.5px;
+}
+.sc {
+  overflow-x: auto;
+}

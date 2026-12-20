@@ -70,6 +70,7 @@ O TCP abre a conexão com o **three-way handshake**:
 | 1194 | UDP | OpenVPN |
 | 3389 | TCP | [[rdp]] |
 | 8291 | TCP | Winbox ([[mikrotik-routeros]]) |
+| 9100 | TCP | Impressão direta na impressora de rede (RAW, também chamada JetDirect) |
 | 10050 | TCP | Zabbix agent ([[zabbix]]) |
 | 10051 | TCP | Zabbix server/proxy (trapper, ativo) |
 | 51820 | UDP | WireGuard ([[vpn]]) |
@@ -145,6 +146,13 @@ passos:
 - **Nuvem**: [[security-group]] é basicamente uma lista de portas liberadas.
 
 ## Na prática
+
+Numa rede que você não conhece, as portas abertas dizem **o que é** cada IP. Um scanner de rede (Advanced IP Scanner, Angry IP Scanner, `nmap`) pinga a faixa e testa as portas de quem respondeu: **9100** aberta é impressora, **3389** e **445** é Windows (servidor, quase sempre; PC costuma ter o firewall fechando), **80/443** sozinhas é algo com painel web (roteador, câmera, nobreak com placa de rede).
+
+```bash
+nmap -sn 192.168.1.0/24                              # quem responde na faixa
+nmap -p 22,80,443,445,3389,9100 192.168.1.0/24       # e com que portas abertas
+```
 
 Testar se uma porta responde:
 

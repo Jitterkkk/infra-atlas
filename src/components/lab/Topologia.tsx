@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { GRUPO, ICONES } from '../Cena';
-import { semLuz, temLink } from '../../lab/rede';
+import { semLuz, switchesEmLoop, temLink } from '../../lab/rede';
 import { saudeGeral } from '../../lab/hardware';
 import { corVlan, vlanDoCabo } from '../../lab/switch';
 import type { Dispositivo, EtapaAnimacao, Rede } from '../../lab/tipos';
@@ -151,15 +151,59 @@ export function Topologia({
     return { ...r, pos: pontoNoCaminho(pts, f), chegou: f >= 1, mostraRotulo: !!r.rotulo && primeiroComRotulo };
   });
 
+  const loop = switchesEmLoop(rede);
+  // a alça de um cabo com as duas pontas no mesmo equipamento sobe acima da primeira linha
+  const folga = rede.cabos.some((c) => c.a === c.b && porId.get(c.a)?.pos[1] === 0) ? 24 : 0;
+  const rotuloAlca = (p: { x: number; y: number }, a?: string, b?: string) =>
+    a && b ? (
+      <text x={p.x + 40} y={p.y - R - 22} className="lab-porta">
+        {a} ↔ {b}
+      </text>
+    ) : null;
+
   return (
     <div className="lab-palco">
-      <svg viewBox={`0 0 ${largura} ${altura}`} role="img" aria-label="Desenho da rede do laboratório">
+      <svg viewBox={`0 ${-folga} ${largura} ${altura + folga}`} role="img" aria-label="Desenho da rede do laboratório">
         {rede.cabos.map((c) => {
           const a = porId.get(c.a);
           const b = porId.get(c.b);
           if (!a || !b) return null;
           const pa = centro(a);
           const pb = centro(b);
+          // cabo com as duas pontas no mesmo equipamento (loop): uma alça em cima dele
+          if (c.a === c.b) {
+            const topo = { x: pa.x, y: pa.y - R - 34 };
+            return (
+              <g key={c.id}>
+                <path
+                  d={`M${pa.x - 12} ${pa.y - R + 4} C${pa.x - 46} ${pa.y - R - 52} ${pa.x + 46} ${pa.y - R - 52} ${pa.x + 12} ${pa.y - R + 4}`}
+                  className={`cabo lab-alca${c.conectado ? ' loop' : ' lab-cabo-solto'}`}
+                  fill="none"
+                />
+                {c.conectado && rotuloAlca(pa, c.portaA, c.portaB)}
+                <g
+                  className={`lab-plugue${c.conectado ? ' ligado' : ''}`}
+                  transform={`translate(${topo.x} ${topo.y})`}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={c.conectado ? `Desligar o cabo com as duas pontas no ${nomeDe(a)}` : `Ligar de novo o cabo nas duas portas do ${nomeDe(a)}`}
+                  onClick={() => onCabo(c.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onCabo(c.id);
+                    }
+                  }}
+                >
+                  <title>{c.conectado ? 'Clique para desligar o cabo' : 'Clique para ligar o cabo'}</title>
+                  <circle r={c.conectado ? 9 : 14} />
+                  <g className="lab-plugue-icone">
+                    <Plugue ligado={c.conectado} />
+                  </g>
+                </g>
+              </g>
+            );
+          }
           const meio = { x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2 };
           const rotuloPorta = (p: Ponto, q: Ponto, porta?: string) => {
             if (!porta) return null;
@@ -274,6 +318,7 @@ export function Topologia({
               }}
             >
               {destacar === d.id && !sel && <circle r={R + 6} className="eq-halo" />}
+              {loop.has(d.id) && <circle r={R + 9} className="lab-tempestade" />}
               {sel && <circle r={R + 7} className="lab-selecao" />}
               <circle r={R} className="eq-fundo" />
               <g className="eq-icone" transform="translate(-12 -12)">

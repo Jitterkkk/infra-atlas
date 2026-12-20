@@ -91,3 +91,15 @@ erradas:
 explicacao: Compare sempre em **watts**. VA é a potência aparente; o W é o que o [[nobreak]] entrega de verdade. Deixe uma folga de 20% a 30% acima do consumo.
 revisar: [nobreak]
 ```
+
+```questao
+tipo: escolha
+pergunta: 'Numa visita, o cliente reclama: "quando falta luz, a internet cai na hora, mesmo com nobreak". O servidor e o switch estão no nobreak e não desligam. O que você verifica primeiro?'
+certa: Se o roteador e a ONU/modem estão ligados no nobreak ou na régua da parede
+erradas:
+  - Se a bateria do nobreak está velha
+  - Se o provedor tem gerador na central
+  - Se o roteador tem a função de failover ligada
+explicacao: O servidor e o switch ficam de pé, então o nobreak e a bateria estão funcionando. Se a internet some **na hora**, o roteador ou a ONU estão fora dele, na tomada da parede. Siga cada cabo de força até a tomada. Ver [[nobreak]] e [[checklist-visita-tecnica]].
+revisar: [nobreak, checklist-visita-tecnica]
+```

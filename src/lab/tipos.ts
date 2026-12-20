@@ -488,6 +488,11 @@ export interface Dispositivo {
   nota?: string;
   /** ONU de fibra: o conector óptico da traseira. Solto = não entra luz (LED LOS vermelho). */
   onu?: { conector: 'encaixado' | 'solto' };
+  /** Onde está ligado na energia (visita técnica): na saída do nobreak ou na régua da parede. */
+  tomada?: 'nobreak' | 'parede';
+  /** Consumo normal em watts e, na impressora laser, o pico ao esquentar o fusor. */
+  watts?: number;
+  pico?: number;
   /** Conta do provedor de nuvem (equipamento "nuvem"). */
   nuvem?: Nuvem;
   /** Máquina virtual criada na nuvem. */
@@ -535,6 +540,19 @@ export interface Rede {
   cabos: Cabo[];
   /** Domínio do AD, para montar nomes completos (empresa.local). */
   dominio?: string;
+  /** Nobreak do rack (visita técnica). */
+  nobreak?: Nobreak;
+}
+
+export interface Nobreak {
+  modelo: string;
+  va: number;
+  /** Potência real que ele aguenta. Acima disso, desarma por sobrecarga. */
+  watts: number;
+  /** Energia útil das baterias, para estimar a autonomia. */
+  bateriaWh: number;
+  /** Último teste de queda de energia feito na visita. */
+  teste?: { caiu: string[]; sobrecarga: boolean; autonomiaMin: number };
 }
 
 /* ============ O que acontece quando a pessoa age ============ */
@@ -592,7 +610,9 @@ export type Tela =
   | 'monitor'
   | 'hardware'
   | 'tarefas'
-  | 'agendador';
+  | 'agendador'
+  | 'rack'
+  | 'scanner';
 
 export interface Contexto {
   rede: Rede;

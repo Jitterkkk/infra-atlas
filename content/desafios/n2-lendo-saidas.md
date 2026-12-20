@@ -6,7 +6,7 @@ nivel: 2
 ordem: 2
 categoria: redes
 resumo: Você não digita nada. Lê a saída de ipconfig, ping, tracert, nslookup e arp e diz o que ela está contando.
-relacionados: [dhcp, dns, ping-icmp, traceroute, arp, rdp]
+relacionados: [dhcp, dns, ping-icmp, traceroute, arp, rdp, tcp-udp-portas]
 ---
 
 Saber rodar o comando é metade do trabalho. A outra metade é olhar a saída e dizer, em uma frase, onde está o problema.
@@ -144,4 +144,28 @@ erradas:
   - O cabo do usuário está com defeito
 explicacao: "`PingSucceeded: True` mostra que o servidor responde na rede. `TcpTestSucceeded: False` mostra que nada atende na 3389: o serviço de [[rdp]] está parado, o acesso remoto está desligado no Windows ou o [[firewall]] do servidor está bloqueando."
 revisar: [rdp, firewall]
+```
+
+```questao
+tipo: escolha
+pergunta: Na varredura da rede de um cliente novo, o `192.168.1.50` aparece assim. O que ele provavelmente é?
+saida: |
+  Nmap scan report for 192.168.1.50
+  Host is up (0.0031s latency).
+
+  PORT     STATE  SERVICE
+  22/tcp   closed ssh
+  80/tcp   open   http
+  443/tcp  open   https
+  445/tcp  closed microsoft-ds
+  3389/tcp closed ms-wbt-server
+  9100/tcp open   jetdirect
+linguagem: texto
+certa: Uma impressora de rede
+erradas:
+  - Um servidor Windows com pastas compartilhadas
+  - Um roteador Wi-Fi
+  - Um computador com acesso remoto ligado
+explicacao: 'A **9100** é a porta de impressão direta (RAW/JetDirect): só impressora atende nela. As 80 e 443 são o painel web da própria impressora. Um Windows teria 445 (SMB) e, se o acesso remoto estiver ligado, 3389 (RDP). Ver [[tcp-udp-portas]].'
+revisar: [tcp-udp-portas]
 ```

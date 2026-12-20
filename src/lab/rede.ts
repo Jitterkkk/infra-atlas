@@ -342,7 +342,8 @@ export function renovarDhcp(r: Rede, hostId: string): { ok: boolean; animacao: E
     return { ok: false, animacao: [] };
   }
   const descoberta: EtapaAnimacao = { rotas: rotasBroadcast(r, hostId, 'DHCP Discover') };
-  const srv = servidorDhcp(r, hostId);
+  // na tempestade de broadcast o Discover se perde no meio do tráfego: ninguém oferece IP
+  const srv = naTempestade(r, hostId) ? null : servidorDhcp(r, hostId);
   const oferta = srv?.ofertar(d.mac, d.nome);
   if (!srv || !oferta) {
     const n = parseInt(d.mac.replace(/[^0-9a-f]/gi, '').slice(-4), 16) || 4242;
@@ -475,6 +476,8 @@ export type ErroRastreio = 'falha-geral' | 'host-inacessivel' | 'rede-inacessive
 
 export interface Rastreio {
   ok: boolean;
+  /** Morreu num switch em loop (tempestade de broadcast). */
+  tempestade?: boolean;
   /** Equipamentos por onde o pacote passou (até onde chegou). */
   caminho: string[];
   erro?: ErroRastreio;
@@ -577,7 +580,67 @@ export function sgPermite(r: Rede, vmId: string, origem: string, servico: Servic
 }
 
 /** O caminho de um pacote de `origemId` até `destino` (IP). */
+/* ============ Loop de camada 2 ============ */
+
+/**
+ * Switches comuns (sem STP) presos num loop: um cabo com as duas pontas no mesmo switch,
+ * ou dois caminhos entre os mesmos switches. O broadcast fica dando voltas, se multiplica
+ * (tempestade de broadcast) e não sobra espaço para mais nada passar por eles.
+ */
+export function switchesEmLoop(r: Rede): Set<string> {
+  const comum = (id: string) => {
+    const d = r.dispositivos.find((x) => x.id === id);
+    return !!d && d.tipo === 'switch' && !d.gerenciavel && d.ligado;
+  };
+  const pai = new Map<string, string>();
+  for (const d of r.dispositivos) if (comum(d.id)) pai.set(d.id, d.id);
+  const raiz = (x: string): string => {
+    while (pai.get(x) !== x) x = pai.get(x)!;
+    return x;
+  };
+  const fechou: string[] = [];
+  for (const c of r.cabos) {
+    if (!c.conectado || c.semFio || !comum(c.a) || !comum(c.b)) continue;
+    const a = raiz(c.a);
+    const b = raiz(c.b);
+    if (a === b) fechou.push(c.a);
+    else pai.set(a, b);
+  }
+  if (!fechou.length) return new Set();
+  const presas = new Set(fechou.map(raiz));
+  return new Set([...pai.keys()].filter((id) => presas.has(raiz(id))));
+}
+
+/** O equipamento alcança (por cabo e switch) algum switch em loop? */
+export function naTempestade(r: Rede, id: string): boolean {
+  const loop = switchesEmLoop(r);
+  if (!loop.size) return false;
+  const de = pontoDeOrigem(r, id);
+  const vistos = new Set<No>([de]);
+  const fila: No[] = [de];
+  while (fila.length) {
+    const atual = fila.shift()!;
+    if (loop.has(idDoPonto(atual))) return true;
+    if (atual !== de && !emTransito(r, atual)) continue;
+    for (const outro of vizinhos(r, atual)) {
+      if (vistos.has(outro)) continue;
+      vistos.add(outro);
+      fila.push(outro);
+    }
+  }
+  return false;
+}
+
+/** O caminho de um pacote. Se ele passar por um switch em loop, morre ali (tempo esgotado). */
 export function rastrear(r: Rede, origemId: string, destino: string, servico?: Servico): Rastreio {
+  const t = rastrearSemLoop(r, origemId, destino, servico);
+  const loop = switchesEmLoop(r);
+  const i = t.caminho.findIndex((id) => loop.has(id));
+  if (i < 0) return t;
+  return { ok: false, tempestade: true, erro: 'tempo-esgotado', caminho: t.caminho.slice(0, i + 1), saltos: [], internet: false };
+}
+
+function rastrearSemLoop(r: Rede, origemId: string, destino: string, servico?: Servico): Rastreio {
   const o = disp(r, origemId);
   const base: Rastreio = { ok: false, caminho: [origemId], saltos: [], internet: false };
   if (!o.ligado) return { ...base, erro: 'falha-geral' };
