@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { GRUPO, ICONES } from '../Cena';
 import { temLink } from '../../lab/rede';
 import { saudeGeral } from '../../lab/hardware';
+import { corVlan, vlanDoCabo } from '../../lab/switch';
 import type { Dispositivo, EtapaAnimacao, Rede } from '../../lab/tipos';
 
 /*
@@ -213,9 +214,18 @@ export function Topologia({
               </g>
             );
           }
+          // cabo de porta de switch gerenciável: pintado com a cor da VLAN (trunk tracejado)
+          const vl = c.conectado ? vlanDoCabo(rede, c) : null;
           return (
             <g key={c.id}>
-              <line x1={pa.x} y1={pa.y} x2={pb.x} y2={pb.y} className={`cabo${c.conectado ? '' : ' lab-cabo-solto'}${ativo ? ' ativo' : ''}`} />
+              <line
+                x1={pa.x}
+                y1={pa.y}
+                x2={pb.x}
+                y2={pb.y}
+                className={`cabo${c.conectado ? '' : ' lab-cabo-solto'}${ativo ? ' ativo' : ''}${vl ? (vl.trunk ? ' cabo-trunk' : ' cabo-vlan') : ''}`}
+                style={vl && !vl.trunk ? { stroke: corVlan(vl.vlan) } : undefined}
+              />
               {c.conectado && rotuloPorta(pa, pb, c.portaA)}
               {c.conectado && rotuloPorta(pb, pa, c.portaB)}
               <g

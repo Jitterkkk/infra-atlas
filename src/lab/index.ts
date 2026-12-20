@@ -9,16 +9,17 @@ import { servidorNaNuvem } from './labs/servidor-na-nuvem';
 import { sistemaParou } from './labs/sistema-parou';
 import { zabbixAlertas } from './labs/zabbix-alertas';
 import { discoDegradado } from './labs/disco-degradado';
+import { vlanCamera } from './labs/vlan-camera';
 import type { Laboratorio } from './tipos';
 
-export const LABORATORIOS: Laboratorio[] = [pcNaRede, impressoraDeRede, roteadorWifi, roteadorAjustes, roteadorDoZero, pastaCompartilhada, sistemaParou, discoDegradado, servidorNaNuvem, zabbixAlertas].sort((a, b) => a.ordem - b.ordem);
+export const LABORATORIOS: Laboratorio[] = [pcNaRede, impressoraDeRede, roteadorWifi, roteadorAjustes, roteadorDoZero, vlanCamera, pastaCompartilhada, sistemaParou, discoDegradado, servidorNaNuvem, zabbixAlertas].sort((a, b) => a.ordem - b.ordem);
 
 export const laboratorio = (id: string) => LABORATORIOS.find((l) => l.id === id);
 
 /** Grupos da lista de laboratórios, na ordem em que aparecem. */
 export const TRILHAS: { id: Laboratorio['trilha']; titulo: string; resumo: string }[] = [
   { id: 'computadores', titulo: 'Computadores e impressoras', resumo: 'Ligar na rede, pegar IP, testar e instalar impressora.' },
-  { id: 'roteadores', titulo: 'Roteadores', resumo: 'Do roteador Wi-Fi com painel no navegador até o MikroTik pelo terminal.' },
+  { id: 'roteadores', titulo: 'Roteadores e switches', resumo: 'Do roteador Wi-Fi com painel no navegador ao MikroTik pelo terminal e ao switch gerenciável com VLAN.' },
   { id: 'servidores', titulo: 'Servidores', resumo: 'Pasta compartilhada com permissões, servidor fora do ar e disco com falha no RAID.' },
   { id: 'nuvem', titulo: 'Nuvem', resumo: 'Console com MFA, VM, grupo de segurança e SSH por chave.' },
   { id: 'monitoramento', titulo: 'Monitoramento', resumo: 'Zabbix de verdade: problemas, proxy, agente e cadastro de host.' },

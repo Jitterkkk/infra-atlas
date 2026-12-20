@@ -6,6 +6,8 @@ import type { Dispositivo, Rede, Resultado } from '../../lab/tipos';
 import { ConsoleNuvem, PaginaNginx } from './ConsoleNuvem';
 import { ZabbixWeb } from './ZabbixWeb';
 import { GerenciaWeb } from './GerenciaWeb';
+import { SwitchWeb } from './SwitchWeb';
+import { PaginaCameraIp, TelaNvr } from './Cftv';
 import { PainelRoteador } from './RoteadorWeb';
 import type { PropsTela } from './TelasWindows';
 
@@ -194,6 +196,10 @@ function tituloDa(rede: Rede, p: Pagina | null, endereco: string): string {
   if (p.tipo === 'web-vm') return 'Welcome to nginx!';
   if (p.tipo === 'zabbix') return 'Zabbix';
   if (p.tipo === 'bmc') return 'Atlas RMC';
+  if (p.tipo === 'switch') return `Atlas ${rede.dispositivos.find((x) => x.id === p.disp)?.gerenciavel?.modelo ?? 'Switch'}`;
+  if (p.tipo === 'nvr') return 'NVR - Ao vivo';
+  if (p.tipo === 'camera-ip') return 'Live View';
+  if (p.tipo === 'telefone') return 'Telefone IP';
   return endereco;
 }
 
@@ -265,6 +271,39 @@ function ConteudoPagina({ rede, origem, pagina, agir, logados, setLogado }: Prop
             if (u) setLogado(`${pagina.disp}|${u}`, true);
           }}
         />
+      );
+    }
+    case 'switch': {
+      const sessao = logados.find((x) => x.startsWith(`${pagina.disp}|`))?.split('|')[1] ?? null;
+      return (
+        <SwitchWeb
+          rede={rede}
+          swId={pagina.disp}
+          agir={agir}
+          sessao={sessao}
+          setSessao={(u) => {
+            if (sessao) setLogado(`${pagina.disp}|${sessao}`, false);
+            if (u) setLogado(`${pagina.disp}|${u}`, true);
+          }}
+        />
+      );
+    }
+    case 'nvr':
+      return <TelaNvr rede={rede} nvrId={pagina.disp} />;
+    case 'camera-ip':
+      return <PaginaCameraIp d={rede.dispositivos.find((x) => x.id === pagina.disp)!} />;
+    case 'telefone': {
+      const t = rede.dispositivos.find((x) => x.id === pagina.disp)!;
+      return (
+        <div className="ews">
+          <header>
+            <strong>Telefone IP</strong>
+            <span>Ramal {t.ramal}</span>
+          </header>
+          <div className="ews-corpo">
+            <p>Registrado no PABX · VLAN de voz · IP {t.ip?.ip}</p>
+          </div>
+        </div>
       );
     }
     case 'roteador':

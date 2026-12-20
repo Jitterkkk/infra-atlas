@@ -5,7 +5,7 @@
  * suficiente para os laboratórios se comportarem como uma rede de escritório.
  */
 import { ehIP, ehPrivado, ipPublicoDoNome, lerCidr, mesmaRede, noIntervalo, paraNumero, paraIP, redeDe } from './ip';
-import type { Cabo, Dispositivo, EtapaAnimacao, EventoLab, NivelNtfs, NivelPermissao, Pasta, Rede, Roteador } from './tipos';
+import type { Cabo, Dispositivo, EtapaAnimacao, EventoLab, NivelNtfs, NivelPermissao, Pasta, PortaSwitch, Rede, Roteador } from './tipos';
 
 export const clonar = (r: Rede): Rede => structuredClone(r);
 
@@ -26,46 +26,130 @@ export function interfaceLogica(rt: Roteador, porta: string): string {
   return rt.ponte?.portas.includes(porta) ? rt.ponte.nome : porta;
 }
 
-/* ============ Camada 2: cabos e switches ============ */
+/* ============ Camada 2: cabos, switches e VLANs ============ */
 
-/** Um ponto da rede: um equipamento, ou uma porta específica do roteador ("rt:ether2"). */
+/** Um ponto da rede: um equipamento, uma interface do roteador ("rt:ether2", "rt:vlan30") ou a interface de gerência do switch ("sw:Vlan10"). */
 type Ponto = string;
 
-function pontoDaPonta(r: Rede, id: string, porta?: string): Ponto {
-  const d = disp(r, id);
-  return d.roteador && porta ? `${id}:${interfaceLogica(d.roteador, porta)}` : id;
+/**
+ * Nó da busca na camada 2: um ponto, ou um switch por dentro. No switch gerenciável o
+ * quadro está numa VLAN ("sw#v30"); no switch comum ele passa como veio ("sw@u" sem tag, "sw@30" com tag).
+ */
+type No = string;
+
+const idDoPonto = (p: string) => p.split(/[:#@]/)[0];
+
+/** "Gi0/6" ou "GigabitEthernet0/6" → 6. */
+export function numeroDaPorta(porta?: string): number | undefined {
+  const m = /(\d+)$/.exec(porta ?? '');
+  return m ? Number(m[1]) : undefined;
 }
 
-const idDoPonto = (p: Ponto) => p.split(':')[0];
+export const nomePorta = (n: number) => `Gi0/${n}`;
+
+/** A porta deixa passar esta VLAN? (access: só a dela; trunk: as permitidas) */
+export function permiteVlan(p: PortaSwitch, v: number): boolean {
+  if (p.modo !== 'trunk') return p.acesso === v;
+  return p.permitidas === null || p.permitidas.includes(v);
+}
 
 /** A ponte do roteador doméstico (LAN1–4 + Wi-Fi) é um switch dentro dele: o pacote atravessa. */
-function ehPonte(r: Rede, p: Ponto): boolean {
-  const [id, porta] = p.split(':');
-  return !!porta && disp(r, id).roteador?.ponte?.nome === porta;
+function ehPonte(r: Rede, p: No): boolean {
+  const i = p.indexOf(':');
+  if (i < 0) return false;
+  return disp(r, p.slice(0, i)).roteador?.ponte?.nome === p.slice(i + 1);
 }
 
-/** Cabos ligados nas duas pontas, a partir de um ponto. */
-function cabosDe(r: Rede, p: Ponto): { outro: Ponto; cabo: Cabo }[] {
-  const [id, porta] = p.split(':');
-  const rt = porta ? disp(r, id).roteador : undefined;
-  const bate = (p2?: string) => !porta || (!!p2 && (rt ? interfaceLogica(rt, p2) : p2) === porta);
-  const saida: { outro: Ponto; cabo: Cabo }[] = [];
+const emTransito = (r: Rede, no: No) => no.includes('#') || no.includes('@') || ehPonte(r, no);
+
+/** Por onde um nó manda quadros: equipamento, porta (física, ou interface lógica do roteador) e a tag 802.1Q. */
+function saidasDe(r: Rede, no: No): { id: string; porta?: string; tag: number | null }[] {
+  const id = idDoPonto(no);
+  const resto = no.slice(id.length + 1);
+  const d = disp(r, id);
+  if (no[id.length] === '#') {
+    const v = Number(resto.slice(1));
+    return d.gerenciavel!.portas.filter((p) => !p.desligada && permiteVlan(p, v)).map((p) => ({ id, porta: nomePorta(p.n), tag: p.modo === 'trunk' && p.nativa !== v ? v : null }));
+  }
+  if (no[id.length] === '@') return [{ id, tag: resto === 'u' ? null : Number(resto) }];
+  if (no[id.length] === ':') {
+    if (d.gerenciavel) return [];
+    const vl = d.roteador?.vlans?.find((x) => x.nome === resto);
+    if (vl) return [{ id, porta: vl.interface, tag: vl.vlanId }];
+    return [{ id, porta: resto, tag: null }];
+  }
+  return [{ id, tag: null }];
+}
+
+/** Cabos ligados nas duas pontas, saindo por esta porta. */
+function cabosDaSaida(r: Rede, id: string, porta?: string): { id: string; porta?: string; cabo: Cabo }[] {
+  const d = disp(r, id);
+  const bate = (p?: string) => {
+    if (!porta) return true;
+    if (!p) return false;
+    if (d.roteador) return interfaceLogica(d.roteador, p) === porta;
+    if (d.gerenciavel) return numeroDaPorta(p) === numeroDaPorta(porta);
+    return p === porta;
+  };
+  const saida: { id: string; porta?: string; cabo: Cabo }[] = [];
   for (const c of r.cabos) {
     if (!c.conectado) continue;
-    if (c.a === id && bate(c.portaA)) saida.push({ outro: pontoDaPonta(r, c.b, c.portaB), cabo: c });
-    else if (c.b === id && bate(c.portaB)) saida.push({ outro: pontoDaPonta(r, c.a, c.portaA), cabo: c });
+    if (c.a === id && bate(c.portaA)) saida.push({ id: c.b, porta: c.portaB, cabo: c });
+    else if (c.b === id && bate(c.portaB)) saida.push({ id: c.a, porta: c.portaA, cabo: c });
   }
   return saida;
+}
+
+/** O quadro chega numa porta com (ou sem) tag: em que nó ele entra, ou null se é descartado. */
+function entrada(r: Rede, id: string, porta: string | undefined, tag: number | null): No | null {
+  const d = disp(r, id);
+  if (d.gerenciavel) {
+    const p = d.gerenciavel.portas.find((x) => x.n === numeroDaPorta(porta));
+    if (!p || p.desligada || !d.ligado) return null;
+    // porta access descarta quadro com tag; no trunk, quadro sem tag é da VLAN nativa
+    const v = p.modo !== 'trunk' ? (tag === null ? p.acesso : null) : (tag ?? p.nativa);
+    // VLAN apagada (ou que nunca foi criada) não encaminha: a porta fica "inativa"
+    if (v === null || !permiteVlan(p, v) || !d.gerenciavel.vlans.some((x) => x.id === v)) return null;
+    return `${id}#v${v}`;
+  }
+  if (transparente(d)) return `${id}@${tag ?? 'u'}`;
+  if (d.roteador) {
+    if (!porta) return tag === null ? id : null;
+    const fisica = interfaceLogica(d.roteador, porta);
+    if (tag === null) return `${id}:${fisica}`;
+    const vl = d.roteador.vlans?.find((x) => x.vlanId === tag && x.interface === fisica);
+    return vl ? `${id}:${vl.nome}` : null;
+  }
+  return tag === null ? id : null;
+}
+
+function vizinhos(r: Rede, no: No): No[] {
+  const id = idDoPonto(no);
+  const g = disp(r, id).gerenciavel;
+  const out: No[] = [];
+  if (g) {
+    // a interface de gerência (SVI) fica dentro do switch, na VLAN dela
+    if (no.includes(':')) return [`${id}#v${g.gerencia}`];
+    if (no === `${id}#v${g.gerencia}`) out.push(`${id}:Vlan${g.gerencia}`);
+  }
+  for (const s of saidasDe(r, no)) {
+    for (const c of cabosDaSaida(r, s.id, s.porta)) {
+      const n = entrada(r, c.id, c.porta, s.tag);
+      if (n) out.push(n);
+    }
+  }
+  return out;
 }
 
 /** Caminho físico (ids) entre dois pontos passando só por switches. */
 function caminhoL2(r: Rede, de: Ponto, para: Ponto): string[] | null {
   if (de === para) return [idDoPonto(de)];
-  const anterior = new Map<Ponto, Ponto>([[de, de]]);
-  const fila = [de];
+  const anterior = new Map<No, No>([[de, de]]);
+  const fila: No[] = [de];
   while (fila.length) {
     const atual = fila.shift()!;
-    for (const { outro } of cabosDe(r, atual)) {
+    if (atual !== de && !emTransito(r, atual)) continue;
+    for (const outro of vizinhos(r, atual)) {
       if (anterior.has(outro)) continue;
       anterior.set(outro, atual);
       if (outro === para) {
@@ -75,38 +159,42 @@ function caminhoL2(r: Rede, de: Ponto, para: Ponto): string[] | null {
           x = anterior.get(x)!;
           lista.unshift(x);
         }
-        return lista.map(idDoPonto);
+        // o switch por dentro e a gerência dele são o mesmo equipamento no desenho
+        return lista.map(idDoPonto).filter((v, i, a) => i === 0 || a[i - 1] !== v);
       }
-      if (transparente(disp(r, idDoPonto(outro))) || ehPonte(r, outro)) fila.push(outro);
+      fila.push(outro);
     }
   }
   return null;
 }
 
-/** Todos os pontos (fora os switches) que se enxergam por cabo e switch. */
+/** Todos os pontos (fora os switches) que se enxergam por cabo e switch, na mesma VLAN. */
 function segmento(r: Rede, de: Ponto): Ponto[] {
-  const vistos = new Set<Ponto>([de]);
-  const fila = [de];
+  const vistos = new Set<No>([de]);
+  const fila: No[] = [de];
   const pontos: Ponto[] = [];
   while (fila.length) {
     const atual = fila.shift()!;
-    for (const { outro } of cabosDe(r, atual)) {
+    for (const outro of vizinhos(r, atual)) {
       if (vistos.has(outro)) continue;
       vistos.add(outro);
-      if (transparente(disp(r, idDoPonto(outro)))) fila.push(outro);
-      else {
-        pontos.push(outro);
-        // o roteador responde pelo IP dele e, pela ponte, deixa ver os outros aparelhos da LAN
-        if (ehPonte(r, outro)) fila.push(outro);
-      }
+      // o roteador responde pelo IP dele e, pela ponte, deixa ver os outros aparelhos da LAN
+      if (!outro.includes('#') && !outro.includes('@')) pontos.push(outro);
+      if (emTransito(r, outro)) fila.push(outro);
     }
   }
   return pontos;
 }
 
+/** De onde sai o pacote de um equipamento: o switch gerenciável fala pela interface de gerência. */
+function pontoDeOrigem(r: Rede, id: string): Ponto {
+  const g = disp(r, id).gerenciavel;
+  return g ? `${id}:Vlan${g.gerencia}` : id;
+}
+
 /** A placa de rede do equipamento tem link (cabo ligado em algo)? Com `porta`, olha aquela porta física. */
 export function temLink(r: Rede, id: string, porta?: string): boolean {
-  if (!porta) return cabosDe(r, id).length > 0;
+  if (!porta) return r.cabos.some((c) => c.conectado && (c.a === id || c.b === id));
   return r.cabos.some((c) => c.conectado && ((c.a === id && c.portaA === porta) || (c.b === id && c.portaB === porta)));
 }
 
@@ -123,6 +211,16 @@ export function provedorDaRede(r: Rede): { modo: 'dhcp' | 'pppoe' | 'fixo'; usua
 /** Porta do switch onde o equipamento está, para o desenho das portas. */
 export function portasDoSwitch(r: Rede, swId: string): { porta: number; disp?: string; link: boolean }[] {
   const ligados = r.cabos.filter((c) => c.a === swId || c.b === swId);
+  const g = disp(r, swId).gerenciavel;
+  if (g) {
+    return g.portas.map((p) => {
+      const c = ligados.find((x) => numeroDaPorta(x.a === swId ? x.portaA : x.portaB) === p.n);
+      if (!c) return { porta: p.n, link: false };
+      const outro = c.a === swId ? c.b : c.a;
+      const d = disp(r, outro);
+      return { porta: p.n, disp: outro, link: c.conectado && !p.desligada && (d.ligado || transparente(d)) };
+    });
+  }
   return Array.from({ length: 8 }, (_, i) => {
     const c = ligados[i];
     if (!c) return { porta: i + 1, link: false };
@@ -143,6 +241,7 @@ function ipsDoPonto(r: Rede, p: Ponto): { ip: string; prefixo: number }[] {
   const [id, porta] = p.split(':');
   const d = disp(r, id);
   if (!d.ligado) return [];
+  if (d.gerenciavel) return porta && d.ip?.ip && d.ip.prefixo !== undefined ? [{ ip: d.ip.ip, prefixo: d.ip.prefixo }] : [];
   if (d.roteador) return enderecosDoRoteador(d.roteador, porta).map((e) => ({ ip: e.ip, prefixo: e.prefixo }));
   if (d.tipo === 'internet') return [{ ip: PROVEDOR.gateway, prefixo: PROVEDOR.prefixo }];
   if (d.ip?.ip && d.ip.prefixo !== undefined) return [{ ip: d.ip.ip, prefixo: d.ip.prefixo }];
@@ -485,10 +584,11 @@ export function rastrear(r: Rede, origemId: string, destino: string, servico?: S
   const meu = o.ip.ip;
   if (destino === meu || destino === '127.0.0.1') return { ...base, ok: true, alvo: origemId };
 
+  const de = pontoDeOrigem(r, origemId);
   if (mesmaRede(meu, destino, o.ip.prefixo)) {
-    const dono = donoNoSegmento(r, origemId, destino);
+    const dono = donoNoSegmento(r, de, destino);
     if (!dono) return { ...base, erro: 'host-inacessivel', quemRespondeu: meu };
-    const caminho = caminhoL2(r, origemId, dono) ?? [origemId];
+    const caminho = caminhoL2(r, de, dono) ?? [origemId];
     const d = disp(r, idDoPonto(dono));
     if (d.roteador) return { ...base, ok: true, caminho, alvo: d.id };
     return { ...base, ok: true, caminho, alvo: d.id };
@@ -496,9 +596,9 @@ export function rastrear(r: Rede, origemId: string, destino: string, servico?: S
 
   if (!o.ip.gateway) return { ...base, erro: 'falha-geral' };
   if (!mesmaRede(meu, o.ip.gateway, o.ip.prefixo)) return { ...base, erro: 'falha-geral' };
-  const gw = donoNoSegmento(r, origemId, o.ip.gateway);
+  const gw = donoNoSegmento(r, de, o.ip.gateway);
   if (!gw) return { ...base, erro: 'host-inacessivel', quemRespondeu: meu };
-  const ate = caminhoL2(r, origemId, gw) ?? [origemId];
+  const ate = caminhoL2(r, de, gw) ?? [origemId];
   const g = disp(r, idDoPonto(gw));
   if (!g.roteador) return { ...base, caminho: ate, erro: 'tempo-esgotado' };
   const porta = gw.split(':')[1];
@@ -612,8 +712,9 @@ export function portaAberta(r: Rede, alvoId: string, porta: number): boolean {
   if (d.sistema === 'roteador-web') return [53, 80, 443].includes(porta);
   if (d.roteador) return [22, 8291].includes(porta);
   if (d.tipo === 'impressora') return [80, 443, 631, 9100].includes(porta);
-  if (d.tipo === 'camera') return [80, 554].includes(porta);
-  if (d.bmc) return [22, 80, 443].includes(porta);
+  if (d.tipo === 'camera') return [80, 554].includes(porta) && !d.ip?.apipa;
+  if (d.ramal) return [80, 5060].includes(porta);
+  if (d.bmc || d.gerenciavel) return [22, 80, 443].includes(porta);
   if (d.vm) {
     if (d.vm.estado !== 'executando') return false;
     if (porta === 22) return d.vm.imagem !== 'windows' && !d.vm.parados.includes('ssh');

@@ -81,6 +81,10 @@ export function narrar(r: Rede, eventos: EventoLab[]): string | null {
             'web-vm': 'o pedido entrou pelo IP público, passou pelo grupo de segurança e o nginx da VM respondeu',
             zabbix: 'é o frontend do Zabbix da empresa de suporte, lá na nuvem',
             bmc: 'é a controladora de gerência do servidor, na rede só da TI (o roteador levou o pacote da LAN até ela)',
+            switch: 'é o painel web do switch, pela VLAN de gerência',
+            nvr: 'é o gravador das câmeras, na VLAN 30 (o roteador passou o pacote de uma VLAN para a outra)',
+            'camera-ip': 'é a página da própria câmera',
+            telefone: 'é a página do telefone IP',
           };
           return `${nome(e.disp)} abriu ${e.alvo}: ${o[e.texto ?? ''] ?? 'a página veio da internet'}.`;
         }
@@ -140,6 +144,27 @@ export function narrar(r: Rede, eventos: EventoLab[]): string | null {
       case 'bmc-estrangeiro':
         if (!e.ok) return 'Não há configuração estrangeira para importar.';
         return e.alvo === 'importar' ? 'Configuração importada: a controladora voltou a usar o disco e o volume voltou.' : 'Configuração estrangeira apagada: o disco virou um disco vazio (Ready).';
+      case 'switch-login':
+        if (e.texto === 'console') return 'Modo privilegiado (#): agora dá para ver tudo e entrar em configure terminal.';
+        return e.ok ? 'Login no painel do switch.' : 'Usuário ou senha errados no painel do switch.';
+      case 'switch-ver':
+        return (
+          {
+            vlans: 'show vlan brief: cada VLAN e as portas access dela. Porta trunk não aparece aqui.',
+            status: 'Status das portas: link e VLAN de cada uma (trunk aparece como "trunk").',
+            trunk: 'show interfaces trunk: as VLANs que passam no trunk. VLAN fora dessa lista não chega no roteador.',
+            mac: 'Tabela MAC: em que porta e em que VLAN o switch viu cada aparelho.',
+            switchport: 'Detalhe da porta: modo (access/trunk) e a VLAN de acesso.',
+            run: 'running-config: a configuração em uso agora.',
+            portas: 'Lista de portas do switch.',
+          } as Record<string, string>
+        )[e.alvo ?? ''] ?? null;
+      case 'switch-porta':
+        return `${e.alvo} agora: ${e.texto}${e.ok === false ? ' (desligada)' : ''}. Vale na hora; falta salvar para não perder no reinício.`;
+      case 'switch-vlan':
+        return e.ok === false ? `VLAN ${e.n} apagada: portas que estavam nela param de passar tráfego.` : `VLAN ${e.n}${e.alvo ? ` (${e.alvo})` : ''} criada no switch.`;
+      case 'switch-salvar':
+        return 'Configuração salva (startup-config): sobrevive a um reinício do switch.';
       case 'disco-guardar':
         return e.ok ? `Disco com defeito (S/N ${e.alvo}) separado para devolver ao fabricante pela garantia.` : 'Disco deixado na bancada.';
       case 'disco-mao-cheia':

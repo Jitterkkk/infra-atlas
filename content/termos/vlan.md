@@ -192,5 +192,6 @@ MikroTik (roteador com uma interface por VLAN):
 
 - **Equipamento pega IP de outra faixa ou `169.254`**: a porta está na VLAN errada.
 - **VLAN funciona num switch e não no outro**: ela não foi criada no switch intermediário ou não está em `allowed vlan` do trunk.
+- **Liberou uma VLAN no trunk e as outras caíram**: no Cisco, `switchport trunk allowed vlan 30` **substitui** a lista inteira (o trunk passa a levar só a 30). Para acrescentar, use `switchport trunk allowed vlan add 30`. Confira antes e depois com `show interfaces trunk`.
 - **"Native VLAN mismatch"** nos logs Cisco: VLAN nativa diferente nos dois lados do trunk.
 - **AP com SSID que não navega**: a porta do AP está como access em vez de trunk.

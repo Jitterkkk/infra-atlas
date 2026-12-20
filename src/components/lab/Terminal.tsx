@@ -18,7 +18,7 @@ export function Terminal({
   linhas: LinhaSaida[];
   prompt: string;
   historico: string[];
-  estilo: 'windows' | 'routeros' | 'linux';
+  estilo: 'windows' | 'routeros' | 'linux' | 'console';
   sugestao: { texto: string; chave: number } | null;
   /** Primeira linha, antes de qualquer comando (troca o texto padrão do estilo). */
   intro?: string;

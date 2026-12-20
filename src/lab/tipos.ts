@@ -6,7 +6,7 @@
  */
 import type { TipoEquipamento } from '../lib/visuais';
 
-export type Sistema = 'windows' | 'windows-server' | 'routeros' | 'roteador-web' | 'celular' | 'impressora' | 'linux' | 'nuvem' | 'nenhum';
+export type Sistema = 'windows' | 'windows-server' | 'routeros' | 'roteador-web' | 'celular' | 'impressora' | 'linux' | 'nuvem' | 'switch-gerenciavel' | 'nenhum';
 
 export interface ConfigIP {
   modo: 'dhcp' | 'estatico';
@@ -43,6 +43,8 @@ export interface Roteador {
   ponte?: { nome: string; portas: string[] };
   /** Interfaces que não podem falar com as outras redes locais (rede de convidados). */
   isolar?: string[];
+  /** Interfaces VLAN (802.1Q) em cima de uma porta: o quadro sai e entra com a tag. */
+  vlans?: { nome: string; vlanId: number; interface: string }[];
   /** Reserva de DHCP: este MAC sempre recebe este IP. */
   reservas?: { mac: string; ip: string; host: string }[];
   /** Redirecionamento de porta (dst-nat / servidor virtual): de fora, porta externa → IP interno e porta. */
@@ -345,6 +347,40 @@ export interface Zabbix {
   gatilhos?: Record<string, boolean>;
 }
 
+/** Uma porta do switch gerenciável (GigabitEthernet0/n). */
+export interface PortaSwitch {
+  n: number;
+  /** dinamico = padrão de fábrica (dynamic auto): com um PC na ponta, funciona como access. */
+  modo: 'access' | 'trunk' | 'dinamico';
+  /** VLAN da porta quando ela é access. */
+  acesso: number;
+  /** VLAN que passa sem tag no trunk. */
+  nativa: number;
+  /** VLANs permitidas no trunk (null = todas). */
+  permitidas: number[] | null;
+  descricao?: string;
+  /** shutdown */
+  desligada?: boolean;
+  /** Porta SFP vazia (sem módulo). */
+  sfp?: boolean;
+}
+
+export interface SwitchGerenciavel {
+  marca: string;
+  modelo: string;
+  firmware: string;
+  vlans: { id: number; nome: string }[];
+  portas: PortaSwitch[];
+  /** Interface de gerência (SVI): a VLAN onde o switch tem IP. O IP fica em `ip` do equipamento. */
+  gerencia: number;
+  usuario: string;
+  /** A configuração em uso não foi salva (some se o switch reiniciar). */
+  naoSalvo: boolean;
+  /** Relógio do log, em segundos desde 00:00. */
+  relogio: number;
+  log: string[];
+}
+
 export interface Dispositivo {
   id: string;
   tipo: TipoEquipamento;
@@ -388,6 +424,14 @@ export interface Dispositivo {
   chassi?: Chassi;
   /** Controladora de gerência (BMC) de um servidor físico. */
   bmc?: Bmc;
+  /** Switch gerenciável: VLANs, portas access/trunk, console e painel web. */
+  gerenciavel?: SwitchGerenciavel;
+  /** Câmera IP (com o adesivo do MAC). */
+  cameraIp?: { modelo: string; local: string; cena: 'entrada' | 'estoque' };
+  /** Gravador de câmeras em rede (NVR): canal → câmera. */
+  nvr?: { modelo: string; canais: { nome: string; camera: string }[] };
+  /** Telefone IP: ramal. */
+  ramal?: string;
 }
 
 export interface Cabo {

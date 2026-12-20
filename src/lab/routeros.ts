@@ -3,7 +3,7 @@
  * add / set / print / remove / enable / disable, /tool ping e /export.
  */
 import { finalizar } from './acoes';
-import { ehIP, lerCidr, paraNumero, redeDe } from './ip';
+import { ehIP, lerCidr, noIntervalo, paraNumero, redeDe } from './ip';
 import { animacaoDe, clonar, disp, PROVEDOR, rastrear, resolver, temLink } from './rede';
 import type { Dispositivo, LinhaSaida, Rede, Resultado, Roteador } from './tipos';
 import { separar } from './windows';
@@ -16,7 +16,7 @@ type No = { [k: string]: No } | 'cmd';
 
 const ARVORE: { [k: string]: No } = {
   system: { identity: {}, resource: {} },
-  interface: {},
+  interface: { vlan: {} },
   ip: {
     address: {},
     route: {},
@@ -79,7 +79,7 @@ function exigir(kv: Record<string, string>, campo: string, exemplo: string): str
 }
 
 function interfaceValida(rt: Roteador, nome: string) {
-  if (!rt.interfaces.includes(nome)) throw new ErroROS('input does not match any value of interface', `As portas deste roteador são: ${rt.interfaces.join(', ')}.`);
+  if (!rt.interfaces.includes(nome) && !rt.vlans?.some((v) => v.nome === nome)) throw new ErroROS('input does not match any value of interface', `As portas deste roteador são: ${rt.interfaces.join(', ')}.`);
 }
 
 function ipValido(v: string, campo: string) {
@@ -120,8 +120,14 @@ function printRotas(r: Rede, d: Dispositivo): LinhaSaida[] {
 }
 
 function printLeases(rt: Roteador): LinhaSaida[] {
-  const out = [L('Flags: D - DYNAMIC'), L('Columns: ADDRESS, MAC-ADDRESS, HOST-NAME, SERVER, STATUS'), L(`#   ${col('ADDRESS', 16)}${col('MAC-ADDRESS', 19)}${col('HOST-NAME', 14)}${col('SERVER', 10)}STATUS`)];
-  rt.leases.forEach((l, i) => out.push(L(`${col(i, 2)}D ${col(l.ip, 16)}${col(l.mac.toUpperCase(), 19)}${col(l.host, 14)}${col(rt.dhcpServidores[0]?.nome ?? '', 10)}bound`)));
+  // o servidor de cada lease é o dono do pool onde o IP caiu
+  const servidor = (ip: string) => {
+    const pool = rt.pools.find((p) => noIntervalo(ip, p.inicio, p.fim));
+    return (rt.dhcpServidores.find((s) => s.pool === pool?.nome) ?? rt.dhcpServidores[0])?.nome ?? '';
+  };
+  const larg = Math.max(10, ...rt.dhcpServidores.map((s) => s.nome.length + 2));
+  const out = [L('Flags: D - DYNAMIC'), L('Columns: ADDRESS, MAC-ADDRESS, HOST-NAME, SERVER, STATUS'), L(`#   ${col('ADDRESS', 16)}${col('MAC-ADDRESS', 19)}${col('HOST-NAME', 14)}${col('SERVER', larg)}STATUS`)];
+  rt.leases.forEach((l, i) => out.push(L(`${col(i, 2)}D ${col(l.ip, 16)}${col(l.mac.toUpperCase(), 19)}${col(l.host, 14)}${col(servidor(l.ip), larg)}bound`)));
   if (!rt.leases.length) out.push(dica('(ninguém pegou IP deste DHCP ainda)'));
   return out;
 }
@@ -228,6 +234,21 @@ function executar(r0: Rede, id: string, caminho: string[], cmd: string, args: st
         rt.interfaces.forEach((n, i) => {
           const run = temLink(r, id, n);
           out.push(L(`${col(i, 2)}${run ? 'R ' : '  '}${col(n, 8)}${col('ether', 7)}${col(1500, 11)}${d.mac.toUpperCase().slice(0, 15)}${i + 1}`, run ? 'ok' : undefined));
+        });
+        (rt.vlans ?? []).forEach((v, k) => {
+          const run = temLink(r, id, v.interface);
+          const i = rt.interfaces.indexOf(v.interface);
+          out.push(L(`${col(rt.interfaces.length + k, 2)}${run ? 'R ' : '  '}${col(v.nome, 8)}${col('vlan', 7)}${col(1500, 11)}${d.mac.toUpperCase().slice(0, 15)}${i + 1}`, run ? 'ok' : undefined));
+        });
+        return ok(out);
+      }
+      break;
+    case 'interface vlan':
+      if (cmd === 'print') {
+        const out = [L('Flags: R - RUNNING'), L('Columns: NAME, MTU, ARP, VLAN-ID, INTERFACE'), L(`#   ${col('NAME', 8)}${col('MTU', 5)}${col('ARP', 9)}${col('VLAN-ID', 9)}INTERFACE`)];
+        (rt.vlans ?? []).forEach((v, i) => {
+          const run = temLink(r, id, v.interface);
+          out.push(L(`${col(i, 2)}${run ? 'R ' : '  '}${col(v.nome, 8)}${col(1500, 5)}${col('enabled', 9)}${String(v.vlanId).padStart(7)}  ${v.interface}`, run ? 'ok' : undefined));
         });
         return ok(out);
       }

@@ -20,6 +20,8 @@ import { DiagramaVpc, TelaVm } from '../components/lab/ConsoleNuvem';
 import { TelaAgente, TelaMonitor } from '../components/lab/ZabbixWeb';
 import { CartaoBmc } from '../components/lab/GerenciaWeb';
 import { ServidorFisico } from '../components/lab/ServidorFisico';
+import { TelaSwitchGerenciavel } from '../components/lab/SwitchFrente';
+import { PainelCameraIp, PainelNvr, PainelTelefone } from '../components/lab/Cftv';
 import { NaoEncontrado } from './NaoEncontrado';
 
 interface EstadoTerminal {
@@ -59,16 +61,25 @@ const SISTEMA: Record<Dispositivo['sistema'], string> = {
   'roteador-web': 'Roteador Wi-Fi · configura pelo navegador',
   linux: 'Linux',
   nuvem: 'Provedor de nuvem',
+  'switch-gerenciavel': 'Switch gerenciável',
   celular: 'Celular',
   impressora: 'Impressora de rede',
   nenhum: '',
 };
 
 const sistemaDe = (d: Dispositivo) =>
-  d.bmc ? `Atlas RMC · firmware ${d.bmc.firmware}` : d.chassi ? `Windows Server 2022 · ${d.chassi.marca} ${d.chassi.modelo} (físico)` : d.vm ? `${IMAGENS[d.vm.imagem].nome} · VM na nuvem` : d.proxyZabbix ? 'Debian 12 · Zabbix proxy 7.0' : d.zabbix ? `Zabbix server ${d.zabbix.versao} · na nuvem` : SISTEMA[d.sistema];
+  d.gerenciavel
+    ? `${d.gerenciavel.marca} ${d.gerenciavel.modelo} · switch gerenciável PoE`
+    : d.nvr
+      ? `${d.nvr.modelo} · gravador de câmeras`
+      : d.cameraIp
+        ? `${d.cameraIp.modelo} · câmera IP`
+        : d.ramal
+          ? `Telefone IP · ramal ${d.ramal}`
+          : d.bmc ? `Atlas RMC · firmware ${d.bmc.firmware}` : d.chassi ? `Windows Server 2022 · ${d.chassi.marca} ${d.chassi.modelo} (físico)` : d.vm ? `${IMAGENS[d.vm.imagem].nome} · VM na nuvem` : d.proxyZabbix ? 'Debian 12 · Zabbix proxy 7.0' : d.zabbix ? `Zabbix server ${d.zabbix.versao} · na nuvem` : SISTEMA[d.sistema];
 
 function rotuloTela(t: Tela, d: Dispositivo) {
-  if (t === 'terminal') return d.sistema === 'routeros' ? 'Terminal' : 'PowerShell';
+  if (t === 'terminal') return d.sistema === 'routeros' ? 'Terminal' : d.gerenciavel ? 'Console' : 'PowerShell';
   return ROTULO_TELA[t];
 }
 
@@ -187,7 +198,13 @@ function Bancada({ lab, recomecar }: { lab: Laboratorio; recomecar: () => void }
           historico={termo.historico}
           prompt={promptDe(rede, d, termo.contexto)}
           estilo={estiloTerminal(d, termo.contexto)}
-          intro={d.proxyZabbix ? `Console do ${d.nome} (Debian 12, Zabbix proxy). Digite ajuda para ver os comandos.` : undefined}
+          intro={
+            d.proxyZabbix
+              ? `Console do ${d.nome} (Debian 12, Zabbix proxy). Digite ajuda para ver os comandos.`
+              : d.gerenciavel
+                ? `Cabo de console (azul) ligado na porta CONSOLE do ${d.nome}, 9600 8N1. Digite ajuda para ver os comandos, ou ? para a lista do próprio switch.`
+                : undefined
+          }
           sugestao={sugestao}
           onEnviar={(l) => enviar(d.id, l)}
         />
@@ -215,7 +232,7 @@ function Bancada({ lab, recomecar }: { lab: Laboratorio; recomecar: () => void }
       corpo = <TelaWinbox key={d.id} {...props} />;
       break;
     case 'portas':
-      corpo = <TelaPortas key={d.id} {...props} />;
+      corpo = d.gerenciavel ? <TelaSwitchGerenciavel key={d.id} {...props} /> : <TelaPortas key={d.id} {...props} />;
       break;
     case 'provedor':
       corpo = <TelaProvedor rede={rede} />;
@@ -227,6 +244,12 @@ function Bancada({ lab, recomecar }: { lab: Laboratorio; recomecar: () => void }
         <PainelServidor key={d.id} {...props} />
       ) : d.tipo === 'modem' ? (
         <PainelOnu key={d.id} {...props} />
+      ) : d.nvr ? (
+        <PainelNvr key={d.id} {...props} />
+      ) : d.cameraIp ? (
+        <PainelCameraIp key={d.id} {...props} />
+      ) : d.ramal ? (
+        <PainelTelefone key={d.id} {...props} />
       ) : d.tipo === 'camera' ? (
         <PainelDvr key={d.id} {...props} />
       ) : d.bmc ? (
