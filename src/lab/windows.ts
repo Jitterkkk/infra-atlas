@@ -8,6 +8,7 @@ import { animacaoDe, clonar, disp, donoDoIP, rastrear, resolver, semDominio, tem
 import type { Dispositivo, EtapaAnimacao, EventoLab, LinhaSaida, NivelNtfs, NivelPermissao, Pasta, Rede, Resultado } from './tipos';
 import { CAMINHO_CONF, logAgente, pararAgente, recarregarAgente, SERVICO_AGENTE, textoConf } from './zabbix';
 import { discosNoWindows } from './hardware';
+import { AJUDA_DESEMPENHO, comandoDesempenho } from './desempenho';
 
 /* ============ Utilidades ============ */
 
@@ -774,6 +775,7 @@ export function executarWindows(r: Rede, id: string, linha: string): Resultado {
         ...AJUDA_PC.map((x) => L(`  ${x}`)),
         ...(servidor ? [L(''), L('No servidor:', 'dica'), ...AJUDA_SERVIDOR.map((x) => L(`  ${x}`))] : []),
         ...(d.servidor?.ad ? [L(''), L('Active Directory:', 'dica'), ...AJUDA_AD.map((x) => L(`  ${x}`))] : []),
+        ...(d.servidor?.desempenho ? [L(''), L('Processos e tarefas agendadas:', 'dica'), ...AJUDA_DESEMPENHO.map((x) => L(`  ${x}`))] : []),
       ]);
     case 'cls':
     case 'clear':
@@ -825,6 +827,11 @@ export function executarWindows(r: Rede, id: string, linha: string): Resultado {
     }
     case 'gpupdate':
       return ev(finalizar(r, [L('Atualizando a política...', undefined, true), L(''), L('A atualização da Política de Computador foi concluída com êxito.'), L('A atualização da Política de Usuário foi concluída com êxito.'), L('(O gpupdate aplica políticas, mas não muda os grupos da sessão: para isso é preciso logoff.)', 'dica')], [{ tipo: 'gpupdate', disp: id }]));
+  }
+
+  if (d.servidor?.desempenho) {
+    const res = comandoDesempenho(r, d, linha, separar);
+    if (res) return ev(res);
   }
 
   if (servidor) {

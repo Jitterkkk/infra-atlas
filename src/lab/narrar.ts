@@ -1,5 +1,6 @@
 /* Uma frase curta, embaixo do desenho, contando o que acabou de acontecer na rede. */
-import type { EventoLab, Rede } from './tipos';
+import { hhmm, NOME_REGRA, uso } from './desempenho';
+import type { EventoLab, Rede, RegraInstancia } from './tipos';
 
 const ERROS_MAPEAR: Record<string, string> = {
   'acesso-negado': 'o servidor conferiu o crachá do usuário e negou o acesso',
@@ -85,6 +86,7 @@ export function narrar(r: Rede, eventos: EventoLab[]): string | null {
             nvr: 'é o gravador das câmeras, na VLAN 30 (o roteador passou o pacote de uma VLAN para a outra)',
             'camera-ip': 'é a página da própria câmera',
             telefone: 'é a página do telefone IP',
+            erp: 'é o ERP, publicado pelo IIS do servidor (as telas vêm do banco SQL Server)',
           };
           return `${nome(e.disp)} abriu ${e.alvo}: ${o[e.texto ?? ''] ?? 'a página veio da internet'}.`;
         }
@@ -163,6 +165,51 @@ export function narrar(r: Rede, eventos: EventoLab[]): string | null {
         return `${e.alvo} agora: ${e.texto}${e.ok === false ? ' (desligada)' : ''}. Vale na hora; falta salvar para não perder no reinício.`;
       case 'switch-vlan':
         return e.ok === false ? `VLAN ${e.n} apagada: portas que estavam nela param de passar tráfego.` : `VLAN ${e.n}${e.alvo ? ` (${e.alvo})` : ''} criada no switch.`;
+      case 'tarefas-ver': {
+        const d = r.dispositivos.find((x) => x.id === e.disp);
+        const u = d?.servidor?.desempenho ? uso(d) : null;
+        if (e.alvo === 'desempenho') return u ? `Gerenciador de Tarefas, aba Desempenho: CPU em ${u.cpu}% e memória em ${u.memPct}%.` : 'Aba Desempenho.';
+        if (e.alvo === 'detalhes') return 'Aba Detalhes: o nome do executável, o PID e a conta de usuário de cada processo.';
+        if (e.alvo === 'servicos') return 'Aba Serviços: os serviços do Windows e o PID do processo de cada um.';
+        if (e.texto === 'cpu') return 'Processos ordenados por CPU: quem mais usa agora fica no topo de cada grupo.';
+        if (e.texto === 'mem') return 'Processos ordenados por memória.';
+        return 'Aba Processos: aplicativos, processos em segundo plano e processos do Windows.';
+      }
+      case 'processo-fim': {
+        if (!e.ok) return 'Acesso negado: o Windows protege esse processo.';
+        const iguais = eventos.filter((x) => x.tipo === 'processo-fim' && x.ok && x.alvo === e.alvo).length;
+        if (iguais > 1) return `${iguais} cópias de ${e.alvo} finalizadas.`;
+        return e.texto ? `${e.alvo} (PID ${e.n}) finalizado, e o serviço ${e.texto} parou junto: quem depende dele vai sentir.` : `${e.alvo} (PID ${e.n}) finalizado.`;
+      }
+      case 'tarefa-disparou': {
+        const de = r.dispositivos.find((x) => x.id === e.disp)?.servidor?.desempenho;
+        const hora = de ? `${hhmm(de.relogio)}: ` : '';
+        const nomeT = (e.alvo ?? '').split('\\').pop();
+        if (!e.ok) return `${hora}a tarefa "${nomeT}" disparou, mas a regra "Não iniciar uma nova instância" barrou a cópia nova.`;
+        if (e.texto === 'manual') return `Tarefa "${nomeT}" executada na mão: ${e.n} cópia(s) rodando agora.`;
+        return (e.n ?? 0) > 1 ? `${hora}a tarefa "${nomeT}" disparou de novo e abriu mais uma cópia: agora são ${e.n} disputando a CPU.` : `${hora}a tarefa "${nomeT}" disparou e abriu o programa.`;
+      }
+      case 'tarefa-terminou':
+        return `O programa da tarefa "${(e.alvo ?? '').split('\\').pop()}" terminou sozinho: sem outra cópia disputando o banco, ele acaba no tempo normal.`;
+      case 'tarefa-parar':
+        return e.n ? `Finalizar: ${e.n} cópia(s) de "${(e.alvo ?? '').split('\\').pop()}" encerrada(s) de uma vez.` : 'Nada para finalizar: a tarefa não estava rodando.';
+      case 'tarefa-gatilho':
+        return `Disparador de "${(e.alvo ?? '').split('\\').pop()}" agora: ${e.texto}`;
+      case 'tarefa-regra':
+        return `Se a tarefa já estiver em execução: ${NOME_REGRA[e.texto as RegraInstancia] ?? e.texto}.`;
+      case 'tarefa-habilitar':
+        return e.ok ? 'Tarefa habilitada: volta a disparar nos horários dela.' : 'Tarefa desabilitada: não dispara mais até alguém habilitar.';
+      case 'agendador-ver':
+        if (e.texto === 'info') return 'Get-ScheduledTaskInfo: última e próxima execução e o código do último resultado (267009 = 0x41301, "em execução"; 0 = sucesso).';
+        if (e.texto === 'triggers.repetition') return 'Repetition: o Interval diz de quanto em quanto tempo a tarefa dispara de novo (PT5M = 5 minutos).';
+        if (e.texto === 'settings.multipleinstances') return 'MultipleInstances: o que fazer quando a tarefa dispara e a anterior ainda está rodando.';
+        return 'Lista de tarefas agendadas: repare no estado e na próxima execução.';
+      case 'contador':
+        return `Get-Counter: CPU em ${e.n}% agora.`;
+      case 'processos': {
+        const rel = (e.texto ?? '').split(',').filter((x) => x === 'relatorio').length;
+        return rel > 1 ? `${rel} cópias do relatorio.exe rodando ao mesmo tempo.` : `${e.n} processo(s) listado(s).`;
+      }
       case 'switch-salvar':
         return 'Configuração salva (startup-config): sobrevive a um reinício do switch.';
       case 'disco-guardar':

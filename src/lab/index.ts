@@ -7,12 +7,13 @@ import { roteadorDoZero } from './labs/roteador-do-zero';
 import { roteadorWifi } from './labs/roteador-wifi';
 import { servidorNaNuvem } from './labs/servidor-na-nuvem';
 import { sistemaParou } from './labs/sistema-parou';
+import { servidorLento } from './labs/servidor-lento';
 import { zabbixAlertas } from './labs/zabbix-alertas';
 import { discoDegradado } from './labs/disco-degradado';
 import { vlanCamera } from './labs/vlan-camera';
 import type { Laboratorio } from './tipos';
 
-export const LABORATORIOS: Laboratorio[] = [pcNaRede, impressoraDeRede, roteadorWifi, roteadorAjustes, roteadorDoZero, vlanCamera, pastaCompartilhada, sistemaParou, discoDegradado, servidorNaNuvem, zabbixAlertas].sort((a, b) => a.ordem - b.ordem);
+export const LABORATORIOS: Laboratorio[] = [pcNaRede, impressoraDeRede, roteadorWifi, roteadorAjustes, roteadorDoZero, vlanCamera, pastaCompartilhada, sistemaParou, servidorLento, discoDegradado, servidorNaNuvem, zabbixAlertas].sort((a, b) => a.ordem - b.ordem);
 
 export const laboratorio = (id: string) => LABORATORIOS.find((l) => l.id === id);
 

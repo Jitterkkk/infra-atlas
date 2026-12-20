@@ -22,6 +22,8 @@ import { CartaoBmc } from '../components/lab/GerenciaWeb';
 import { ServidorFisico } from '../components/lab/ServidorFisico';
 import { TelaSwitchGerenciavel } from '../components/lab/SwitchFrente';
 import { PainelCameraIp, PainelNvr, PainelTelefone } from '../components/lab/Cftv';
+import { TelaGerenciador } from '../components/lab/GerenciadorTarefas';
+import { TelaAgendador } from '../components/lab/AgendadorTarefas';
 import { NaoEncontrado } from './NaoEncontrado';
 
 interface EstadoTerminal {
@@ -52,6 +54,8 @@ const ROTULO_TELA: Record<Tela, string> = {
   agente: 'Agente Zabbix',
   monitor: 'Servidor Zabbix',
   hardware: 'Hardware',
+  tarefas: 'Gerenciador de Tarefas',
+  agendador: 'Agendador de Tarefas',
 };
 
 const SISTEMA: Record<Dispositivo['sistema'], string> = {
@@ -283,6 +287,12 @@ function Bancada({ lab, recomecar }: { lab: Laboratorio; recomecar: () => void }
       break;
     case 'hardware':
       corpo = d.chassi ? <ServidorFisico key={d.id} {...props} /> : null;
+      break;
+    case 'tarefas':
+      corpo = <TelaGerenciador key={d.id} {...props} />;
+      break;
+    case 'agendador':
+      corpo = <TelaAgendador key={d.id} {...props} />;
       break;
   }
 

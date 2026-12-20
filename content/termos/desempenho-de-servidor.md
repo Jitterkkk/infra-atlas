@@ -153,7 +153,13 @@ cenarios:
 
 ```powershell
 # Windows: os 10 processos que mais usam CPU e memória
+# (atenção: a coluna CPU é o tempo de CPU SOMADO desde que o processo abriu,
+#  não o uso de agora; para o uso de agora, Gerenciador de Tarefas ou Get-Counter)
 Get-Process | Sort-Object CPU -Descending | Select-Object -First 10 Name, Id, CPU, @{n='RAM (MB)';e={[math]::Round($_.WorkingSet64/1MB)}}
+
+# Várias cópias do mesmo programa? Conte e veja quem abriu (coluna "Nome de usuário" na aba Detalhes)
+Get-Process relatorio | Measure-Object
+Get-Counter '\Processador(_Total)\% tempo de processador' -SampleInterval 2 -MaxSamples 3
 
 # Uso de CPU agora e memória livre
 Get-CimInstance Win32_Processor | Measure-Object LoadPercentage -Average
@@ -191,6 +197,7 @@ vmstat 2               # colunas si/so acima de 0 = usando swap
 ## Problemas comuns
 
 - **Backup, antivírus ou atualização em horário de expediente**: a causa nº 1 de "fica lento sempre no mesmo horário".
+- **Tarefa agendada empilhando cópias**: a tarefa repete de poucos em poucos minutos com a regra *Executar uma nova instância em paralelo*, e cada cópia nova divide a CPU com as anteriores. No Gerenciador de Tarefas aparecem várias linhas iguais. Corrija o disparador no **Agendador de Tarefas** (`taskschd.msc`) e use a regra **Não iniciar uma nova instância**; só depois finalize as cópias, senão elas voltam no próximo disparo.
 - **Banco de dados em disco mecânico (HD)**: com muitos usuários, o tempo de resposta passa de 20 ms facilmente. SSD resolve.
 - **VM pequena demais ou host lotado**: confira os recursos da VM e do host.
 - **Processo com vazamento de memória**: a memória sobe dia após dia até o serviço travar. Reiniciar alivia; a correção vem do fabricante do sistema.

@@ -130,12 +130,92 @@ export interface BackupWindows {
   resultado: number;
 }
 
+/* ============ Desempenho do servidor: processos e tarefas agendadas ============ */
+
+export interface ProcessoWin {
+  pid: number;
+  /** Nome do executável (relatorio.exe). */
+  imagem: string;
+  /** O que aparece na aba Processos do Gerenciador de Tarefas. */
+  descricao: string;
+  /** Nome de usuário na aba Detalhes. */
+  usuario: string;
+  grupo: 'app' | 'segundo-plano' | 'windows';
+  /** CPU que o processo pede, em % do total (o motor divide quando passa de 100). */
+  cpu: number;
+  memMB: number;
+  discoMBs?: number;
+  /** Tempo de CPU somado desde que abriu (coluna CPU(s) do Get-Process). */
+  cpuSeg: number;
+  /** Processo de um serviço: só aparece com o serviço rodando, e matar o processo para o serviço. */
+  servico?: string;
+  /** Matar derruba o Windows: o laboratório não deixa. */
+  critico?: boolean;
+  /** Instância de uma tarefa agendada (caminho completo, como \ERP\Relatorio fiscal). */
+  tarefa?: string;
+  /** Relógio (s) em que começou. */
+  inicio?: number;
+}
+
+export interface GatilhoTarefa {
+  tipo: 'uma-vez' | 'diario';
+  /** Dia de início (dd/mm/aaaa) e hora (HH:MM). */
+  data: string;
+  hora: string;
+  /** Repetir a tarefa a cada N minutos (indefinidamente). */
+  repetirMin?: number;
+}
+
+export type RegraInstancia = 'paralelo' | 'nao-iniciar' | 'enfileirar' | 'parar';
+
+export interface TarefaAgendada {
+  pasta: string;
+  nome: string;
+  autor: string;
+  descricao: string;
+  usuario: string;
+  programa: string;
+  argumentos?: string;
+  gatilho: GatilhoTarefa;
+  regra: RegraInstancia;
+  habilitada: boolean;
+  /** Relógio (s) da última execução e o código do resultado (0x0, 0x41301 = em execução). */
+  ultima?: number;
+  resultado: string;
+  /** O programa que a tarefa roda: imagem, descrição, CPU e memória de cada instância e quanto leva sozinho (s). */
+  imagem: string;
+  descricaoImagem: string;
+  cpu: number;
+  memMB: number;
+  duracao: number;
+  historico: { hora: number; id: number; texto: string }[];
+}
+
+export interface Desempenho {
+  /** Segundos desde 00:00 do dia; anda 60 s a cada ação. */
+  relogio: number;
+  dia: string;
+  nucleos: number;
+  ghz: number;
+  memGB: number;
+  /** Relógio do último boot (s; negativo = dias atrás). O tempo ligado é relogio - boot. */
+  boot: number;
+  processos: ProcessoWin[];
+  tarefas: TarefaAgendada[];
+  proximoPid: number;
+  /** CPU total a cada ação (para o gráfico). */
+  historico: number[];
+  /** O servidor publica a página do ERP (porta 80). */
+  erp?: { nome: string; banco: string };
+}
+
 export interface Servidor {
   servicos: Servico[];
   pastas: Pasta[];
   eventos: EventoServidor[];
   discos: Disco[];
   backup?: BackupWindows;
+  desempenho?: Desempenho;
   /** Controlador de domínio: usuários e grupos do AD. */
   ad?: { dominio: string; usuarios: { login: string; nome: string; grupos: string[] }[]; grupos: string[] };
 }
@@ -506,7 +586,9 @@ export type Tela =
   | 'vm'
   | 'agente'
   | 'monitor'
-  | 'hardware';
+  | 'hardware'
+  | 'tarefas'
+  | 'agendador';
 
 export interface Contexto {
   rede: Rede;

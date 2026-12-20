@@ -6,6 +6,7 @@ import type { Dispositivo, Rede, Resultado } from '../../lab/tipos';
 import { ConsoleNuvem, PaginaNginx } from './ConsoleNuvem';
 import { ZabbixWeb } from './ZabbixWeb';
 import { GerenciaWeb } from './GerenciaWeb';
+import { PaginaErp } from './GerenciadorTarefas';
 import { SwitchWeb } from './SwitchWeb';
 import { PaginaCameraIp, TelaNvr } from './Cftv';
 import { PainelRoteador } from './RoteadorWeb';
@@ -200,6 +201,7 @@ function tituloDa(rede: Rede, p: Pagina | null, endereco: string): string {
   if (p.tipo === 'nvr') return 'NVR - Ao vivo';
   if (p.tipo === 'camera-ip') return 'Live View';
   if (p.tipo === 'telefone') return 'Telefone IP';
+  if (p.tipo === 'erp') return 'ERP · Notas fiscais';
   return endereco;
 }
 
@@ -290,6 +292,8 @@ function ConteudoPagina({ rede, origem, pagina, agir, logados, setLogado }: Prop
     }
     case 'nvr':
       return <TelaNvr rede={rede} nvrId={pagina.disp} />;
+    case 'erp':
+      return <PaginaErp rede={rede} dispId={pagina.disp} pagina={pagina} />;
     case 'camera-ip':
       return <PaginaCameraIp d={rede.dispositivos.find((x) => x.id === pagina.disp)!} />;
     case 'telefone': {

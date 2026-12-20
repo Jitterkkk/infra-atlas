@@ -270,6 +270,7 @@ export type Pagina =
   | { tipo: 'nvr'; disp: string }
   | { tipo: 'camera-ip'; disp: string }
   | { tipo: 'telefone'; disp: string }
+  | { tipo: 'erp'; disp: string }
   | { tipo: 'erro'; codigo: CodigoErro; host: string };
 
 /** "http://192.168.0.1:8080/x" → host, porta e o texto da barra de endereço. */
@@ -288,6 +289,7 @@ export function lerUrl(texto: string): { host: string; porta: number; endereco: 
 
 function paginaDe(alvo: Dispositivo, externo = false): Pagina | null {
   if (alvo.sistema === 'roteador-web') return { tipo: 'roteador', rt: alvo.id };
+  if (alvo.servidor?.desempenho?.erp) return { tipo: 'erp', disp: alvo.id };
   if (alvo.nvr) return { tipo: 'nvr', disp: alvo.id };
   if (alvo.cameraIp) return { tipo: 'camera-ip', disp: alvo.id };
   if (alvo.ramal) return { tipo: 'telefone', disp: alvo.id };

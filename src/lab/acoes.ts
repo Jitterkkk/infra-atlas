@@ -19,14 +19,17 @@ import {
 import type { ConfigIP, EtapaAnimacao, EventoLab, LinhaSaida, NivelNtfs, NivelPermissao, Rede, Resultado } from './tipos';
 import { atualizarZabbix } from './zabbix';
 import { avancarHardware } from './hardware';
+import { avancarDesempenho } from './desempenho';
 
 export function finalizar(r: Rede, saida: LinhaSaida[] = [], eventos: EventoLab[] = [], animacao: EtapaAnimacao[] = []): Resultado {
   // o tempo anda na controladora do servidor físico (rebuild de RAID)
   const hw = avancarHardware(r);
+  // e no servidor: tarefas agendadas disparam, programas terminam
+  const de = avancarDesempenho(r);
   const rec = recalcular(r);
   // o Zabbix confere os hosts depois de qualquer mudança (cabo, serviço, configuração)
   const zb = atualizarZabbix(r);
-  return { rede: r, saida, eventos: [...eventos, ...hw, ...rec.eventos, ...zb], animacao: [...animacao, ...rec.animacao] };
+  return { rede: r, saida, eventos: [...eventos, ...hw, ...de, ...rec.eventos, ...zb], animacao: [...animacao, ...rec.animacao] };
 }
 
 export function alternarCabo(r0: Rede, caboId: string): Resultado {

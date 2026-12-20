@@ -124,7 +124,7 @@ nos:
    ```
 6. **Se for VM**, olhe também o **host**: ele pode estar sobrecarregado com outras VMs ([[virtualizacao]]). VM lenta com recursos sobrando por dentro é sinal disso.
 7. **Corrija a causa, não o sintoma**:
-   - Tarefa em horário errado (backup, verificação do antivírus, atualização) → mude o horário.
+   - Tarefa em horário errado (backup, verificação do antivírus, atualização, relatório) → mude o horário no **Agendador de Tarefas** (`taskschd.msc`, abas Disparadores e Configurações) ou com `Set-ScheduledTask`. Muitas cópias do mesmo programa = tarefa repetindo com cópias em paralelo: corrija a tarefa **antes** de finalizar as cópias.
    - Antivírus escaneando banco de dados ou backup → exclusões recomendadas pelo fornecedor.
    - Rebuild de RAID → esperar; confirmar na [[idrac-ilo]].
    - Disco quase cheio → [[disco-cheio-servidor]].
