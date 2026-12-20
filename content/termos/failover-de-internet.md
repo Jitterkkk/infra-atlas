@@ -7,7 +7,7 @@ nivel: intermediario
 resumo: Dois links de internet de operadoras diferentes no mesmo gateway. Se um cai, o outro assume sozinho em segundos.
 sinonimos: [dual WAN, multi-WAN, link redundante, segundo link, link backup, link reserva, balanceamento de carga, load balance, contingência de internet, modo bridge, DMZ, recursive routing, check-gateway]
 tags: [internet, roteamento, continuidade]
-relacionados: [roteador, gateway, tabela-de-roteamento, nat, mikrotik-routeros, ping-icmp, firewall]
+relacionados: [roteador, gateway, tabela-de-roteamento, nat, mikrotik-routeros, ping-icmp, firewall, onu-fibra-optica]
 ---
 
 ## O que é?

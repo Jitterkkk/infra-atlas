@@ -6,7 +6,7 @@ nivel: 2
 ordem: 3
 categoria: diagnostico
 resumo: O chamado mais comum do suporte. Testar na ordem certa, de baixo para cima, e saber o que cada resultado descarta.
-relacionados: [diagnostico-sem-internet, modelo-osi, gateway, dns, dhcp]
+relacionados: [diagnostico-sem-internet, modelo-osi, gateway, dns, dhcp, traceroute, onu-fibra-optica]
 ---
 
 ```questao
@@ -95,4 +95,37 @@ erradas:
   - Nada, porque o N2 vai refazer tudo mesmo
 explicacao: Uma anotação como "ping no gateway ok, `8.8.8.8` falhou, roteador sem internet" já aponta a camada com problema e evita que quem pegar depois comece do zero. Ver [[diagnostico-sem-internet]].
 revisar: [diagnostico-sem-internet]
+```
+
+```questao
+tipo: escolha
+pergunta: 'Ninguém do escritório navega. O PC pinga o roteador `192.168.1.1` normalmente, e o tracert dá isto. No painel do roteador, o PPPoE aparece "desconectado", sem resposta do provedor. Qual é o próximo passo?'
+saida: |
+  Rastreando a rota para 8.8.8.8
+  com no máximo 30 saltos:
+
+    1    <1 ms    <1 ms    <1 ms  192.168.1.1
+    2  192.168.1.1  relatórios: Rede de destino inacessível.
+
+  Rastreamento concluído.
+linguagem: texto
+certa: Olhar os LEDs da ONU, principalmente o LOS
+erradas:
+  - Trocar o DNS dos PCs para 8.8.8.8
+  - Redigitar a senha do PPPoE no roteador
+  - Reiniciar o switch do escritório
+explicacao: 'O salto 1 responde, então a rede local está boa. O próprio roteador avisa que não tem caminho para fora, e o PPPoE nem chega a recusar a senha: o pedido não está chegando no provedor. Isso aponta para baixo do roteador: a fibra. **LOS vermelho** na ONU = não chega luz (conector solto, cordão dobrado ou fibra rompida). Ver [[onu-fibra-optica]] e [[traceroute]].'
+revisar: [onu-fibra-optica, traceroute]
+```
+
+```questao
+tipo: associar
+pergunta: Ligue o que a ONU mostra ao que isso quer dizer.
+pares:
+  - [LOS vermelho, Não chega luz pela fibra]
+  - [PON piscando sem parar, Chega luz mas o provedor não aceita a ONU]
+  - [PON fixo e LOS apagado, Fibra boa; o problema está do roteador para dentro]
+  - [POWER apagado, ONU sem energia]
+explicacao: 'O LOS (*Loss of Signal*) só acende quando falta luz. O PON fica fixo quando a ONU está registrada na central (OLT) e pisca enquanto tenta. Com PON fixo e LOS apagado, a fibra está boa e o problema é PPPoE, cabo da WAN ou configuração. Ver [[onu-fibra-optica]].'
+revisar: [onu-fibra-optica]
 ```

@@ -1,4 +1,4 @@
-import { achar, cabo, celular, houve, internetFibra, notebook, onu, portaNoRoteador, roteadorCasa, roteadorWeb, semFio } from '../montar';
+import { achar, cabo, celular, fibra, houve, internetFibra, notebook, onu, portaNoRoteador, roteadorCasa, roteadorWeb, semFio } from '../montar';
 import type { Contexto, Laboratorio } from '../tipos';
 
 const web = (c: Contexto) => achar(c, 'rt').roteador!.web!;
@@ -22,7 +22,7 @@ export const roteadorWifi: Laboratorio = {
       internetFibra([3, 0], 'loja.centro@fibra'),
       celular('cel', 'CEL-GERENTE', [1, 1]),
     ],
-    cabos: [cabo('note', 'rt', { conectado: false }), cabo('rt', 'onu', { conectado: false }), cabo('onu', 'internet'), semFio('cel', 'rt')],
+    cabos: [cabo('note', 'rt', { conectado: false }), cabo('rt', 'onu', { conectado: false }), fibra('onu', 'internet'), semFio('cel', 'rt')],
   }),
   telas: {
     note: ['navegador', 'terminal', 'rede'],

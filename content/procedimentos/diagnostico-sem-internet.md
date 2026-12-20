@@ -7,7 +7,7 @@ nivel: basico
 resumo: Roteiro de camada em camada para descobrir onde a conexão quebra, do cabo ao DNS. Serve para uma máquina ou para o cliente inteiro.
 sinonimos: [sem internet, internet caiu, rede caiu, não navega, troubleshooting, sem conexão]
 tags: [diagnostico, troubleshooting, roteiro]
-relacionados: [modelo-osi, ping-icmp, traceroute, gateway, dns, dhcp, comandos-de-rede, failover-de-internet]
+relacionados: [modelo-osi, ping-icmp, traceroute, gateway, dns, dhcp, comandos-de-rede, failover-de-internet, onu-fibra-optica]
 ---
 
 ## Quando usar
@@ -38,6 +38,7 @@ Siga o [[modelo-osi]] de baixo para cima. Pare quando achar a falha.
 
 - Cabo conectado, luz na porta? Wi-Fi conectado na rede certa?
 - No equipamento de rede: a porta está *up*?
+- **Todo mundo sem internet** num link de fibra: olhe as luzes da ONU antes de qualquer comando. **LOS vermelho** = não chega luz (conector solto, cordão dobrado ou fibra rompida). Reiniciar não resolve. Ver [[onu-fibra-optica]].
 
 ### 2. Endereço IP
 

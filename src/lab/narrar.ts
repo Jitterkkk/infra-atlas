@@ -26,6 +26,35 @@ export function narrar(r: Rede, eventos: EventoLab[]): string | null {
         return e.ok ? 'Cabo ligado: a placa de rede acendeu o link.' : 'Cabo desligado: sem link, a placa não fala com ninguém.';
       case 'energia':
         return `${nome(e.disp)} ${e.ok ? 'ligou' : 'desligou'}.`;
+      case 'tracert':
+        if (e.n === undefined) return `${nome(e.disp)} não resolveu o nome ${e.alvo}: o tracert nem começou. Tente pelo IP (ex.: 8.8.8.8).`;
+        if (e.ok) return `tracert de ${nome(e.disp)} até ${e.alvo}: chegou, em ${e.n} salto(s).`;
+        if (e.n === 0) return `tracert de ${nome(e.disp)}: nem o primeiro salto respondeu. O problema está no PC ou na rede local.`;
+        if (e.texto === 'rede-inacessivel' || e.texto === 'host-inacessivel')
+          return `tracert de ${nome(e.disp)} até ${e.alvo}: o salto ${e.n}${e.n === 1 ? ' (o roteador)' : ''} respondeu e avisou que não tem caminho para esse destino. Dali o pacote não passa.`;
+        return `tracert de ${nome(e.disp)} até ${e.alvo}: ${e.n === 1 ? 'só o salto 1 (o roteador) respondeu' : `as respostas param depois do salto ${e.n}`}. Dali o pacote não passa.`;
+      case 'onu-ver': {
+        const LEDS: Record<string, [string, string]> = {
+          LOS: ['LOS apagado: a luz está chegando pela fibra. Normal.', 'LOS vermelho piscando: não está chegando luz pela fibra. Reiniciar não resolve: confira o conector e o cordão na traseira.'],
+          PON: ['PON aceso fixo: a ONU está registrada na central do provedor (OLT).', 'PON apagado: sem luz, a ONU nem consegue falar com a central do provedor.'],
+          POWER: ['POWER verde: a ONU está ligada.', 'POWER verde: a ONU está ligada. A energia não é o problema.'],
+          LAN: ['LAN aceso: o cabo de rede até o roteador está bom.', 'LAN aceso: o cabo até o roteador está bom. O problema está do outro lado, na fibra.'],
+          traseira: ['Traseira da ONU: conector verde da fibra encaixado e cabo de rede indo para o roteador.', 'Traseira da ONU: o conector verde da fibra está alguns milímetros para fora, e o cordão ficou esticado.'],
+        };
+        const par = LEDS[e.texto ?? ''];
+        return par ? par[e.ok ? 0 : 1] : null;
+      }
+      case 'onu-fibra': {
+        if (e.texto === 'solto') return 'Conector da fibra puxado: o LOS ficou vermelho e a internet caiu na hora.';
+        const conectou = r.dispositivos.some((x) => x.roteador?.pppoe?.status === 'conectado');
+        return conectou
+          ? 'Conector encaixado até o clique: o LOS apagou, o PON piscou e ficou fixo, e o roteador conectou o PPPoE sozinho.'
+          : 'Conector encaixado: o LOS apagou e o PON ficou fixo. Agora a fibra está boa.';
+      }
+      case 'onu-reiniciar':
+        return e.ok
+          ? `${nome(e.disp)} reiniciou: em um minuto ela se registra de novo no provedor.`
+          : `${nome(e.disp)} reiniciou e o LOS continua vermelho. Reiniciar não faz a luz chegar pela fibra.`;
       case 'ping':
         return e.ok ? `Ping de ${nome(e.disp)} para ${e.texto ?? e.alvo}: respondeu.` : `Ping de ${nome(e.disp)} para ${e.texto ?? e.alvo}: sem resposta.`;
       case 'tcp':

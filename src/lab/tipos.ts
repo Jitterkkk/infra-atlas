@@ -486,6 +486,8 @@ export interface Dispositivo {
   provedor?: { modo: 'dhcp' | 'pppoe' | 'fixo'; usuario?: string; plano?: string };
   /** Linhas extras embaixo do nome no desenho. */
   nota?: string;
+  /** ONU de fibra: o conector óptico da traseira. Solto = não entra luz (LED LOS vermelho). */
+  onu?: { conector: 'encaixado' | 'solto' };
   /** Conta do provedor de nuvem (equipamento "nuvem"). */
   nuvem?: Nuvem;
   /** Máquina virtual criada na nuvem. */
@@ -524,6 +526,8 @@ export interface Cabo {
   conectado: boolean;
   /** Ligação sem fio (Wi-Fi ou 4G): não tem plugue, conecta pelo SSID e pela senha. */
   semFio?: boolean;
+  /** Cordão de fibra óptica (desenhado em amarelo). */
+  fibra?: boolean;
 }
 
 export interface Rede {

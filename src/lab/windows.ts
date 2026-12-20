@@ -174,7 +174,8 @@ function ping(r: Rede, d: Dispositivo, t: string[]): Resultado {
 }
 
 function tracert(r: Rede, d: Dispositivo, t: string[]): Resultado {
-  const alvo = posicionais(t)[0];
+  // -d (não resolve nomes), -4 e -6 não levam valor; -h e -w levam
+  const alvo = posicionais(t.filter((x) => !/^[-/][d46]$/i.test(x)))[0];
   if (!alvo) return finalizar(r, [L('Uso: tracert <endereço ou nome>', 'dica')]);
   const dns = resolver(r, d.id, alvo, true);
   if (!dns.ok || !dns.ip) return finalizar(r, [L(`Não foi possível resolver o nome do sistema de destino ${alvo}.`, 'erro')], [{ tipo: 'tracert', disp: d.id, ok: false, alvo }]);
@@ -187,11 +188,11 @@ function tracert(r: Rede, d: Dispositivo, t: string[]): Resultado {
   });
   if (!tr.ok) {
     if (tr.erro === 'falha-geral') out.push(L('Falha na transmissão. Falha geral.', 'erro'));
-    else if (tr.erro === 'rede-inacessivel' || tr.erro === 'host-inacessivel') out.push(L(`  ${saltos.length + 1}  ${tr.quemRespondeu}  informa: ${tr.erro === 'rede-inacessivel' ? 'Rede' : 'Host'} de destino inacessível.`, 'erro'));
+    else if (tr.erro === 'rede-inacessivel' || tr.erro === 'host-inacessivel') out.push(L(`  ${saltos.length + 1}  ${tr.quemRespondeu}  relatórios: ${tr.erro === 'rede-inacessivel' ? 'Rede' : 'Host'} de destino inacessível.`, 'erro'));
     else for (let i = 0; i < 3; i++) out.push(L(`  ${saltos.length + i + 1}     *        *        *     Esgotado o tempo limite do pedido.`, 'erro', true));
   }
   out.push(L(''), L('Rastreamento concluído.'));
-  return finalizar(r, out, [{ tipo: 'tracert', disp: d.id, ok: tr.ok, alvo: dns.ip }], animacaoDe(tr, 'tracert'));
+  return finalizar(r, out, [{ tipo: 'tracert', disp: d.id, ok: tr.ok, alvo: dns.ip, n: saltos.length, texto: tr.ok ? undefined : tr.erro }], animacaoDe(tr, 'tracert'));
 }
 
 function nslookup(r: Rede, d: Dispositivo, t: string[]): Resultado {

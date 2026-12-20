@@ -171,6 +171,7 @@ nslookup google.com
 ## Se der errado
 
 - **Painel diz "falha na autenticação PPPoE"** (LED de internet laranja): usuário ou senha do contrato digitados errado. Confira letra por letra, inclusive o que vem depois do `@`.
+- **PPPoE "desconectado", sem resposta do provedor**: o pedido nem chega. Olhe a ONU: LOS vermelho é fibra sem sinal; PON piscando é ONU não cadastrada. Ver [[onu-fibra-optica]].
 - **Roteador não pinga o gateway do provedor**: IP/máscara errados na WAN, cabo na porta errada, ou o provedor ainda não ativou. Confira o [[arp]] da WAN.
 - **Roteador navega, PCs não**: falta o masquerade/NAT ou a interface de saída na regra está errada.
 - **PCs com `169.254`**: DHCP não está na interface certa. Veja [[dhcp]].

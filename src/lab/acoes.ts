@@ -13,6 +13,7 @@ import {
   rastrear,
   recalcular,
   renovarDhcp,
+  semLuz,
   testarPorta,
   type ErroAcesso,
 } from './rede';
@@ -45,6 +46,44 @@ export function alternarEnergia(r0: Rede, id: string): Resultado {
   d.ligado = !d.ligado;
   if (!d.ligado && d.ip?.modo === 'dhcp') d.ip = { modo: 'dhcp', dns: [] };
   return finalizar(r, [], [{ tipo: 'energia', disp: id, ok: d.ligado }]);
+}
+
+/* ============ ONU (fibra) ============ */
+
+/** Quem está em cada lado da ONU: o provedor (fibra) e o roteador (cabo de rede). */
+function ladosDaOnu(r: Rede, id: string) {
+  const viz = r.cabos.filter((c) => c.conectado && (c.a === id || c.b === id)).map((c) => disp(r, c.a === id ? c.b : c.a));
+  return { net: viz.find((x) => x.tipo === 'internet'), rt: viz.find((x) => !!x.roteador) };
+}
+
+/** Olhar a ONU de perto: um LED (POWER, PON, LOS, LAN) ou a traseira. */
+export function verOnu(r0: Rede, id: string, oque: string): Resultado {
+  const r = clonar(r0);
+  return finalizar(r, [], [{ tipo: 'onu-ver', disp: id, texto: oque, ok: !semLuz(disp(r, id)) }]);
+}
+
+/** Encaixar (ou puxar) o conector da fibra na traseira da ONU. */
+export function alternarFibra(r0: Rede, id: string): Resultado {
+  const r = clonar(r0);
+  const d = disp(r, id);
+  const agora = semLuz(d) ? 'encaixado' : 'solto';
+  d.onu = { conector: agora };
+  const fim = finalizar(r, [], [{ tipo: 'onu-fibra', disp: id, texto: agora, ok: agora === 'encaixado' }]);
+  const { net, rt } = ladosDaOnu(fim.rede, id);
+  if (agora === 'encaixado' && net) {
+    const anim: EtapaAnimacao[] = [{ rotas: [{ caminho: [net.id, id], tipo: 'resposta', rotulo: 'luz' }] }];
+    if (rt?.roteador?.pppoe?.status === 'conectado')
+      anim.push({ rotas: [{ caminho: [rt.id, id, net.id], tipo: 'normal', rotulo: 'PPPoE' }] }, { rotas: [{ caminho: [net.id, id, rt.id], tipo: 'resposta', rotulo: 'IP público' }] });
+    fim.animacao = [...anim, ...fim.animacao];
+  }
+  if (agora === 'solto' && net) fim.animacao = [{ rotas: [{ caminho: [net.id, id], tipo: 'erro', rotulo: 'luz', bloqueado: true }] }, ...fim.animacao];
+  return fim;
+}
+
+/** Tirar a ONU da tomada e ligar de novo. Não faz a luz chegar. */
+export function reiniciarOnu(r0: Rede, id: string): Resultado {
+  const r = clonar(r0);
+  return finalizar(r, [], [{ tipo: 'onu-reiniciar', disp: id, ok: !semLuz(disp(r, id)) }]);
 }
 
 export function configurarIP(r0: Rede, id: string, cfg: ConfigIP): Resultado {

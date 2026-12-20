@@ -11458,3 +11458,306 @@ button.nv-card:hover {
     animation: none;
   }
 }
+
+/* ============ ONU de fibra: frente com LEDs, traseira com o conector ============ */
+.cabo.cabo-fibra {
+  stroke: #a16207;
+  stroke-width: 2.5;
+  stroke-dasharray: 2 4;
+}
+.cabo.cabo-fibra.luz {
+  stroke: #eab308;
+  stroke-dasharray: none;
+  filter: drop-shadow(0 0 3px #facc15);
+}
+.onu-frente {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  max-width: 460px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #ffffff, #e2e8f0);
+  box-shadow:
+    0 8px 18px rgb(0 0 0 / 0.18),
+    inset 0 -3px 0 #cbd5e1;
+  color: #334155;
+}
+.onu-frente .onu-marca {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.onu-frente .onu-marca strong {
+  font: 800 14px var(--sans);
+  letter-spacing: 0.02em;
+}
+.onu-frente .onu-marca span {
+  color: #64748b;
+  font: 600 10.5px var(--sans);
+}
+.onu-led {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 7px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: #64748b;
+  font: 700 10px var(--sans);
+  cursor: pointer;
+}
+.onu-led:hover,
+.onu-led.sel {
+  border-color: #94a3b8;
+  background: rgb(15 23 42 / 0.06);
+}
+.onu-led i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.25);
+}
+.onu-led i.verde {
+  background: #22c55e;
+  box-shadow: 0 0 8px #22c55e;
+}
+.onu-led i.vermelho {
+  background: #ef4444;
+  box-shadow: 0 0 10px #ef4444;
+}
+.onu-led i.pisca {
+  animation: onu-pisca 1s linear infinite;
+}
+.onu-led i.pisca-rapido {
+  animation: onu-pisca 0.4s linear infinite;
+}
+@keyframes onu-pisca {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.2;
+    box-shadow: none;
+  }
+}
+.onu-legenda {
+  max-width: 460px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.onu-legenda.ruim {
+  color: color-mix(in srgb, #dc2626 75%, var(--text));
+  font-weight: 600;
+}
+.onu-traseira-cab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 460px;
+}
+.onu-traseira {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  max-width: 460px;
+  padding: 16px 18px 12px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #3a414b, #1f242b);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.25);
+  color: #cbd5e1;
+  overflow-x: auto;
+}
+.onu-traseira.perto {
+  outline: 2px dashed #f59e0b;
+  outline-offset: 3px;
+}
+.onu-porta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 54px;
+}
+.onu-rotulo {
+  color: #9aa6b4;
+  font: 700 9.5px var(--sans);
+  white-space: nowrap;
+}
+.onu-quem {
+  max-width: 100px;
+  overflow: hidden;
+  color: #e2e8f0;
+  font: 600 10px var(--sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.onu-aviso {
+  max-width: 120px;
+  color: #fbbf24;
+  font: 700 10px var(--sans);
+  text-align: center;
+}
+.onu-sc {
+  position: relative;
+  width: 36px;
+  height: 76px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}
+.onu-sc:focus-visible {
+  outline: 2px solid #fde047;
+  outline-offset: 2px;
+}
+.onu-sc-boca {
+  position: absolute;
+  top: 2px;
+  left: 6px;
+  width: 24px;
+  height: 20px;
+  border-radius: 3px;
+  background: #0b0e12;
+  box-shadow: inset 0 0 0 2px #5b6573;
+}
+.onu-sc-corpo {
+  position: absolute;
+  top: 4px;
+  left: 9px;
+  width: 18px;
+  height: 26px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #15803d, #22c55e 45%, #15803d);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.45);
+  transition: transform 0.25s;
+}
+.onu-cordao {
+  position: absolute;
+  top: 29px;
+  left: 16px;
+  width: 4px;
+  height: 47px;
+  border-radius: 2px;
+  background: #facc15;
+  transition: transform 0.25s;
+}
+.onu-sc.solto .onu-sc-corpo {
+  transform: translateY(11px) rotate(7deg);
+}
+.onu-sc.solto .onu-cordao {
+  height: 36px;
+  transform: translate(2px, 11px) rotate(7deg);
+}
+.onu-sc:hover .onu-sc-corpo {
+  outline: 2px solid #fde047;
+}
+.onu-rj45 {
+  position: relative;
+  width: 30px;
+  height: 24px;
+  margin-top: 4px;
+  border-radius: 3px;
+  background: #0b0e12;
+  box-shadow: inset 0 0 0 2px #5b6573;
+}
+.onu-plug {
+  position: absolute;
+  top: 5px;
+  left: 4px;
+  width: 22px;
+  height: 26px;
+  border-radius: 2px 2px 4px 4px;
+  background: linear-gradient(90deg, #1d4ed8, #3b82f6 45%, #1d4ed8);
+}
+.onu-led-porta {
+  position: absolute;
+  top: -9px;
+  left: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #3b424b;
+}
+.onu-led-porta.aceso {
+  background: #22c55e;
+  box-shadow: 0 0 6px #22c55e;
+  animation: onu-pisca 0.5s linear infinite;
+}
+.onu-dc {
+  width: 24px;
+  height: 24px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #9aa6b4 0 3px, #0b0e12 4px 9px, #5b6573 10px);
+}
+.onu-reset {
+  width: 9px;
+  height: 9px;
+  margin: 11px 0 8px;
+  border-radius: 50%;
+  background: #0b0e12;
+  box-shadow: inset 0 0 0 1px #5b6573;
+}
+.onu-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.onu-btn {
+  padding: 6px 12px;
+  border: 1px solid var(--border-forte);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: 600 13px var(--sans);
+  cursor: pointer;
+}
+.onu-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.onu-btn.prim {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contraste);
+}
+.onu-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.onu-etiqueta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 320px;
+  padding: 8px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #f8fafc;
+  color: #334155;
+  font: 11.5px var(--mono);
+}
+.onu-etiqueta small {
+  color: #b45309;
+  font: 600 11px var(--sans);
+}
+@media (prefers-reduced-motion: reduce) {
+  .onu-led i.pisca,
+  .onu-led i.pisca-rapido,
+  .onu-led-porta.aceso {
+    animation: none;
+  }
+  .onu-sc-corpo,
+  .onu-cordao {
+    transition: none;
+  }
+}

@@ -7,7 +7,7 @@ nivel: intermediario
 resumo: Mostra cada roteador no caminho até um destino. Serve para descobrir em que ponto a conexão para ou fica lenta.
 sinonimos: [tracert, traceroute, mtr, pathping, rota, saltos, hops]
 tags: [diagnostico, camada-3]
-relacionados: [ping-icmp, tabela-de-roteamento, roteador, comandos-de-rede]
+relacionados: [ping-icmp, tabela-de-roteamento, roteador, comandos-de-rede, onu-fibra-optica]
 ---
 
 ## O que é?
@@ -135,8 +135,8 @@ grupos:
 
 ## Problemas comuns
 
-- **Para no salto 1**: o problema está na sua rede (gateway, roteador, firewall).
-- **Para logo depois do seu roteador**: link do provedor ou [[nat]].
+- **Nem o salto 1 responde**: o problema está na sua rede (gateway, roteador, firewall).
+- **O salto 1 (seu roteador) responde e depois só `*`**, ou ele mesmo avisa `Rede de destino inacessível`: o roteador não consegue sair (sem IP na WAN, sem rota padrão). Link do provedor, [[nat]], ou a fibra: com o PPPoE sem resposta, olhe o LOS da ONU ([[onu-fibra-optica]]).
 - **Latência sobe num salto e continua alta até o fim**: o gargalo é ali. Se sobe e **volta a cair** nos saltos seguintes, é só o roteador dando pouca prioridade para responder ICMP.
 - **IPs se repetindo em ciclo**: loop de roteamento ([[tabela-de-roteamento]]).
 - **Funciona para a internet, mas não para a rede do cliente**: falta rota pela [[vpn]] ou rota de volta.

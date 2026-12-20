@@ -76,8 +76,13 @@ export function celular4g(id: string, nome: string, pos: [number, number]): Disp
   return { id, tipo: 'celular', nome, pos, sistema: 'celular', ligado: true, mac: mac('a4:c3:f0:85:2c'), movel: true, nota: '4G, fora da empresa' };
 }
 
-export function onu(id: string, pos: [number, number]): Dispositivo {
-  return { id, tipo: 'modem', nome: 'ONU-FIBRA', pos, sistema: 'nenhum', ligado: true, mac: mac('e0:67:b3:12:0a'), nota: 'modo bridge' };
+export function onu(id: string, pos: [number, number], extra: Partial<Dispositivo> = {}): Dispositivo {
+  return { id, tipo: 'modem', nome: 'ONU-FIBRA', pos, sistema: 'nenhum', ligado: true, mac: mac('e0:67:b3:12:0a'), nota: 'modo bridge', onu: { conector: 'encaixado' }, ...extra };
+}
+
+/** Cordão de fibra entre a ONU e o provedor. */
+export function fibra(a: string, b: string, extra: Partial<Cabo> = {}): Cabo {
+  return cabo(a, b, { fibra: true, ...extra });
 }
 
 /** Internet por fibra com PPPoE: o roteador precisa do usuário e da senha do contrato. */

@@ -7,7 +7,7 @@ nivel: basico
 resumo: Equipamento que liga redes diferentes e decide o caminho dos pacotes pelo IP. Na borda da empresa, também faz NAT, firewall, DHCP e VPN.
 sinonimos: [router, roteador de borda, RB, routerboard, CPE, CE]
 tags: [camada-3, borda, hardware]
-relacionados: [tabela-de-roteamento, gateway, nat, firewall, mikrotik-routeros, cisco-ios, switch, failover-de-internet]
+relacionados: [tabela-de-roteamento, gateway, nat, firewall, mikrotik-routeros, cisco-ios, switch, failover-de-internet, onu-fibra-optica]
 ---
 
 ## O que é?
@@ -158,6 +158,8 @@ Antes de qualquer mudança: [[backup-configuracao-roteador]]. Para montar do zer
 > ```
 >
 > A primeira linha que falha mostra o culpado: cabo/modem, autenticação PPPoE, provedor ou DNS. Com isso em mãos, o chamado com o provedor fica muito mais rápido.
+>
+> PPPoE sem resposta (nem chega a recusar a senha)? Antes de ligar para o provedor, olhe as luzes da ONU: **LOS vermelho** é fibra sem sinal. Ver [[onu-fibra-optica]].
 
 ## Problemas comuns
 

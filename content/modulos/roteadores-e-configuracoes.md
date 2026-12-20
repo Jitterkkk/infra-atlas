@@ -13,6 +13,7 @@ itens:
   - cisco-ios
   - firewall
   - nat
+  - onu-fibra-optica
   - failover-de-internet
   - primeiro-acesso-mikrotik
   - backup-configuracao-roteador

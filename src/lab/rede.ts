@@ -18,8 +18,12 @@ export function disp(r: Rede, id: string): Dispositivo {
 /** O provedor: gateway e DHCP da WAN do roteador. */
 export const PROVEDOR = { gateway: '203.0.113.1', ipCliente: '203.0.113.2', prefixo: 30, dns: ['8.8.8.8', '1.1.1.1'] };
 
-// a ONU/modem em modo bridge também só repassa: quem fala com o provedor é o roteador
-const transparente = (d: Dispositivo) => d.tipo === 'switch' || d.tipo === 'ap' || d.tipo === 'patch' || d.tipo === 'modem';
+// a ONU/modem em modo bridge também só repassa: quem fala com o provedor é o roteador.
+// Sem luz na fibra (conector solto, LED LOS), a ONU não repassa nada.
+const transparente = (d: Dispositivo) => d.tipo === 'switch' || d.tipo === 'ap' || d.tipo === 'patch' || (d.tipo === 'modem' && !semLuz(d));
+
+/** ONU com o conector óptico solto: não chega luz (LOS). */
+export const semLuz = (d: Dispositivo) => d.onu?.conector === 'solto';
 
 /** Porta física → interface lógica (LAN1 vira LAN quando as portas estão em ponte). */
 export function interfaceLogica(rt: Roteador, porta: string): string {

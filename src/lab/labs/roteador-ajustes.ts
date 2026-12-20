@@ -1,4 +1,4 @@
-import { achar, cabo, celular, celular4g, comPppoe, dhcp, dvr, houve, internetFibra, notebook, onu, roteadorCasa, roteadorWeb, semFio } from '../montar';
+import { achar, cabo, celular, celular4g, comPppoe, dhcp, dvr, fibra, houve, internetFibra, notebook, onu, roteadorCasa, roteadorWeb, semFio } from '../montar';
 import type { Contexto, Laboratorio } from '../tipos';
 
 const rt = (c: Contexto) => achar(c, 'rt').roteador!;
@@ -40,7 +40,7 @@ export const roteadorAjustes: Laboratorio = {
       cabo('imp', 'rt', { portaB: 'LAN2' }),
       cabo('dvr', 'rt', { portaB: 'LAN3' }),
       cabo('rt', 'onu', { portaA: 'WAN' }),
-      cabo('onu', 'internet'),
+      fibra('onu', 'internet'),
       semFio('visita', 'rt'),
       semFio('dono', 'internet'),
     ],

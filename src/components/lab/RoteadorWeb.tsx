@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { alternarEnergia } from '../../lab/acoes';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { alternarEnergia, alternarFibra, reiniciarOnu, verOnu } from '../../lab/acoes';
 import { mascaraDe } from '../../lab/ip';
 import {
   adicionarEncaminhamento,
@@ -18,7 +18,7 @@ import {
   salvarWifi,
   statusWan,
 } from '../../lab/painel';
-import { PROVEDOR, provedorDaRede, temLink } from '../../lab/rede';
+import { PROVEDOR, provedorDaRede, semLuz, temLink } from '../../lab/rede';
 import type { Rede, Resultado, Roteador, SegurancaWifi, WebRoteador } from '../../lab/tipos';
 import { nomeDe } from './Topologia';
 import type { PropsTela } from './TelasWindows';
@@ -320,6 +320,8 @@ function descricaoWan(rede: Rede, rtId: string, cfg: Roteador): string {
   if (st === 'conectado') return '';
   if (cfg.pppoe && st === 'falha-autenticacao') return 'O provedor recusou o usuário ou a senha. Confira os dados do contrato.';
   if (provedorDaRede(rede).modo === 'pppoe' && !cfg.pppoe) return 'O provedor não respondeu ao pedido de IP dinâmico. Este link pede PPPoE (usuário e senha).';
+  if (cfg.pppoe && provedorDaRede(rede).modo === 'pppoe')
+    return 'Sem resposta do servidor PPPoE. Verifique o cabo da porta WAN e o modem/ONU do provedor.';
   return 'O provedor não respondeu.';
 }
 
@@ -1266,38 +1268,173 @@ export function TelaTraseira({ rede, d, agir }: PropsTela) {
 
 /* ============ ONU (fibra) ============ */
 
-export function PainelOnu({ rede, d }: PropsTela) {
-  const lan = temLink(rede, d.id);
+const LEDS_ONU = ['POWER', 'PON', 'LOS', 'LAN'] as const;
+type LedOnu = (typeof LEDS_ONU)[number];
+
+export function PainelOnu({ rede, d, agir }: PropsTela) {
+  const cabos = rede.cabos.filter((c) => c.a === d.id || c.b === d.id);
+  const outro = (c: (typeof cabos)[number]) => rede.dispositivos.find((x) => x.id === (c.a === d.id ? c.b : c.a))!;
+  const caboFibra = cabos.find((c) => c.fibra || outro(c).tipo === 'internet');
+  const caboLan = cabos.find((c) => c !== caboFibra && !c.semFio);
+  const solto = semLuz(d);
+  const luz = d.ligado && !solto && !!caboFibra?.conectado;
+  const lan = d.ligado && !!caboLan?.conectado && outro(caboLan).ligado;
+  const [led, setLed] = useState<LedOnu | null>(null);
+  const [perto, setPerto] = useState(false);
+  // quando a luz volta (ou depois de reiniciar), o PON pisca uns segundos: a ONU se registrando na OLT
+  const [registrando, setRegistrando] = useState(false);
+  const [reiniciando, setReiniciando] = useState(false);
+  const antes = useRef(luz);
+  useEffect(() => {
+    const voltou = luz && !antes.current;
+    antes.current = luz;
+    if (!voltou) return;
+    setRegistrando(true);
+    const t = window.setTimeout(() => setRegistrando(false), 3000);
+    return () => window.clearTimeout(t);
+  }, [luz]);
+  useEffect(() => {
+    if (!reiniciando) return;
+    const t = window.setTimeout(() => {
+      setReiniciando(false);
+      if (luz) setRegistrando(true);
+      window.setTimeout(() => setRegistrando(false), 2500);
+    }, 2200);
+    return () => window.clearTimeout(t);
+  }, [reiniciando, luz]);
+
+  const cor: Record<LedOnu, string> = reiniciando
+    ? { POWER: 'verde', PON: '', LOS: '', LAN: '' }
+    : {
+        POWER: d.ligado ? 'verde' : '',
+        PON: luz ? (registrando ? 'verde pisca' : 'verde') : '',
+        LOS: d.ligado && !luz ? 'vermelho pisca' : '',
+        LAN: lan ? 'verde pisca-rapido' : '',
+      };
+  const significado: Record<LedOnu, string> = {
+    POWER: d.ligado ? 'POWER verde: a ONU está ligada.' : 'POWER apagado: sem energia (tomada, fonte, nobreak).',
+    PON: luz
+      ? registrando
+        ? 'PON piscando: a ONU está se registrando na central do provedor (OLT).'
+        : 'PON aceso fixo: registrada na central do provedor. Normal.'
+      : 'PON apagado: sem luz, a ONU nem consegue falar com a central do provedor.',
+    LOS: luz
+      ? 'LOS apagado: a luz está chegando pela fibra. Normal.'
+      : 'LOS vermelho (Loss of Signal): não chega luz pela fibra. Conector solto ou sujo, cordão dobrado, ou fibra rompida na rua. Reiniciar não resolve.',
+    LAN: lan ? 'LAN piscando: o cabo até o roteador está bom e passando tráfego.' : 'LAN apagado: cabo de rede solto ou roteador desligado.',
+  };
+  const resumo = reiniciando
+    ? 'Reiniciando... só o POWER aceso.'
+    : luz
+      ? 'PON fixo e LOS apagado: a fibra está boa.'
+      : 'LOS vermelho piscando e PON apagado: não está chegando luz.';
+
   return (
     <div className="onu">
-      <div className="onu-caixa">
-        <span className="onu-marca">ONU GPON</span>
+      <div className="onu-frente" aria-label="Frente da ONU">
+        <div className="onu-marca">
+          <strong>Atlas G-110</strong>
+          <span>ONU GPON</span>
+        </div>
         <div className="onu-leds">
-          {(
-            [
-              ['POWER', 'verde'],
-              ['PON', 'verde'],
-              ['LOS', ''],
-              ['LAN', lan ? 'verde' : ''],
-            ] as const
-          ).map(([r, c]) => (
-            <span key={r} className="tr-led">
-              <i className={c} />
-              {r}
-            </span>
+          {LEDS_ONU.map((l) => (
+            <button
+              key={l}
+              type="button"
+              className={`onu-led${led === l ? ' sel' : ''}`}
+              onClick={() => {
+                setLed(l);
+                agir(verOnu(rede, d.id, l));
+              }}
+              aria-label={`LED ${l}: ${significado[l]}`}
+            >
+              <i className={cor[l]} />
+              {l}
+            </button>
           ))}
         </div>
       </div>
+      <p className={`onu-legenda${!luz && !reiniciando ? ' ruim' : ''}`}>{led ? significado[led] : resumo}</p>
+
+      <div className="onu-traseira-cab">
+        <strong>Traseira</strong>
+        <button
+          type="button"
+          className="onu-btn"
+          onClick={() => {
+            setPerto(true);
+            agir(verOnu(rede, d.id, 'traseira'));
+          }}
+        >
+          Olhar de perto
+        </button>
+      </div>
+      <div className={`onu-traseira${perto ? ' perto' : ''}`} aria-label="Traseira da ONU">
+        <div className="onu-porta">
+          <span className="onu-rotulo">PON · SC/APC</span>
+          <button
+            type="button"
+            className={`onu-sc${solto ? ' solto' : ''}`}
+            onClick={() => agir(alternarFibra(rede, d.id))}
+            aria-label={solto ? 'Conector verde da fibra: solto, alguns milímetros para fora. Clique para encaixar até o clique.' : 'Conector verde da fibra: encaixado. Clique para puxar.'}
+          >
+            <span className="onu-sc-boca" />
+            <span className="onu-sc-corpo" />
+            <span className="onu-cordao" />
+          </button>
+          {perto && solto && <span className="onu-aviso">↕ 3 mm para fora, cordão esticado</span>}
+        </div>
+        <div className="onu-porta">
+          <span className="onu-rotulo">LAN</span>
+          <span className="onu-rj45">
+            <span className={`onu-led-porta${lan ? ' aceso' : ''}`} />
+            {caboLan?.conectado && <span className="onu-plug" />}
+          </span>
+          {caboLan?.conectado && <span className="onu-quem">{nomeDe(outro(caboLan))}</span>}
+        </div>
+        <div className="onu-porta">
+          <span className="onu-rotulo">DC 12V</span>
+          <span className="onu-dc" />
+        </div>
+        <div className="onu-porta">
+          <span className="onu-rotulo">RESET</span>
+          <span className="onu-reset" />
+        </div>
+      </div>
+
+      <div className="onu-acoes">
+        <button type="button" className="onu-btn prim" onClick={() => agir(alternarFibra(rede, d.id))}>
+          {solto ? 'Encaixar o conector da fibra' : 'Puxar o conector da fibra'}
+        </button>
+        <button
+          type="button"
+          className="onu-btn"
+          disabled={reiniciando}
+          onClick={() => {
+            setReiniciando(true);
+            agir(reiniciarOnu(rede, d.id));
+          }}
+        >
+          Reiniciar a ONU (tirar da tomada)
+        </button>
+      </div>
+
+      <div className="onu-etiqueta">
+        <strong>Atlas G-110 · GPON</strong>
+        <span>S/N: ATLS1A2B3C4D</span>
+        <span>Modo: bridge (o roteador faz o PPPoE)</span>
+        <span>Fibra: conector SC/APC (verde)</span>
+        <small>Laser invisível: não olhe dentro do conector nem da porta óptica.</small>
+      </div>
+
       <ul className="onu-explica">
         <li>
-          <strong>PON verde e LOS apagado</strong>: a fibra está chegando boa. LOS vermelho piscando = fibra rompida ou suja: chamado para o provedor.
+          <strong>PON fixo e LOS apagado</strong>: a fibra está boa. <strong>LOS vermelho</strong> = não chega luz: confira o conector e o cordão; se estiver tudo certo, é chamado no provedor.
         </li>
         <li>
           <strong>Modo bridge</strong>: a ONU só converte a luz da fibra em cabo de rede. Quem faz o login (PPPoE), o NAT e o Wi-Fi é o seu roteador.
         </li>
-        <li>
-          Se a ONU também fosse roteador, a rede teria dois NATs (duplo NAT), e redirecionamento de portas e VPN dariam problema.
-        </li>
+        <li>Se a ONU também fosse roteador, a rede teria dois NATs (duplo NAT), e redirecionamento de portas e VPN dariam problema.</li>
       </ul>
     </div>
   );
